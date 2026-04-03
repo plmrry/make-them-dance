@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Upload, Sparkles, Download, Loader2, PartyPopper, RotateCcw } from 'lucide-react'
+import { Upload, Sparkles, Loader2, PartyPopper } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
@@ -229,46 +229,19 @@ export default function DanceGIFPage() {
     return frames
   }
 
-  const downloadGif = () => {
-    if (!generatedGif) return
-    
-    const link = document.createElement('a')
-    link.href = generatedGif
-    link.download = `dance-${Date.now()}.gif`
-    link.click()
-  }
 
-  const reset = () => {
-    setUploadedImage(null)
-    setGeneratedGif(null)
-    setProcessing({ status: 'idle', progress: 0, message: '' })
-  }
 
   return (
     <main className="min-h-screen bg-background">
-      {/* Header */}
-      {uploadedImage && (
-        <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-          <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-end">
-            <Button variant="ghost" size="sm" onClick={reset}>
-              <RotateCcw className="w-4 h-4 mr-2" />
-              Start Over
-            </Button>
-          </div>
-        </header>
-      )}
+
 
       <div className="max-w-4xl mx-auto px-4 py-8 md:py-12">
         {/* Hero Section */}
         {!uploadedImage && (
           <div className="text-center mb-8">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4 text-balance">
-              Turn Your Photos Into{' '}
-              <span className="text-primary">Dancing GIFs</span>
+            <h1 className="text-4xl md:text-6xl font-bold mb-4 text-balance text-foreground">
+              make them dance
             </h1>
-            <p className="text-muted-foreground text-lg max-w-lg mx-auto text-pretty">
-              Upload a photo and let AI transform you into a groovy dancing animation!
-            </p>
           </div>
         )}
 
@@ -390,16 +363,7 @@ export default function DanceGIFPage() {
               </div>
             </Card>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button size="lg" className="flex-1 py-6" onClick={downloadGif}>
-                <Download className="w-5 h-5 mr-2" />
-                Download GIF
-              </Button>
-              <Button size="lg" variant="outline" className="flex-1 py-6" onClick={reset}>
-                <RotateCcw className="w-5 h-5 mr-2" />
-                Create Another
-              </Button>
-            </div>
+
           </div>
         )}
 
