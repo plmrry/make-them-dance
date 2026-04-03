@@ -1,11 +1,14 @@
 import { generateText } from 'ai'
 
 export async function POST(req: Request) {
-  const { imageBase64, danceStyle } = await req.json()
+  const { imageBase64, danceStyle, model } = await req.json()
 
   if (!imageBase64) {
     return Response.json({ error: 'No image provided' }, { status: 400 })
   }
+
+  const selectedModel = model || 'google/gemini-2.0-flash-exp-image-generation'
+  console.log('[v0] Using model:', selectedModel)
 
   const dancePrompts = {
     disco: [
@@ -60,7 +63,7 @@ export async function POST(req: Request) {
           
           try {
             const frameResult = await generateText({
-              model: 'google/gemini-3.1-flash-image-preview',
+              model: selectedModel,
               messages: [
                 {
                   role: 'user',

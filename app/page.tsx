@@ -1,9 +1,39 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Upload, Sparkles, Loader2, PartyPopper } from 'lucide-react'
+import { Upload, Sparkles, Loader2, PartyPopper, ChevronDown, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+
+const IMAGE_MODELS = [
+  { 
+    id: 'google/gemini-2.0-flash-exp-image-generation', 
+    name: 'Gemini 2.0 Flash', 
+    speed: 'fast',
+    description: 'Fast image generation'
+  },
+  { 
+    id: 'google/gemini-3.1-flash-image-preview', 
+    name: 'Gemini 3.1 Flash', 
+    speed: 'medium',
+    description: 'Balanced quality & speed'
+  },
+  { 
+    id: 'openai/gpt-image-1', 
+    name: 'GPT Image 1', 
+    speed: 'slow',
+    description: 'High quality, slower'
+  },
+] as const
+
+type ModelId = typeof IMAGE_MODELS[number]['id']
 
 interface ProcessingState {
   status: 'idle' | 'uploading' | 'analyzing' | 'generating' | 'creating-gif' | 'done' | 'error'
@@ -13,6 +43,7 @@ interface ProcessingState {
 
 export default function DanceGIFPage() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
+  const [selectedModel, setSelectedModel] = useState<ModelId>('google/gemini-2.0-flash-exp-image-generation')
   const [processing, setProcessing] = useState<ProcessingState>({
     status: 'idle',
     progress: 0,
@@ -138,6 +169,7 @@ export default function DanceGIFPage() {
         body: JSON.stringify({
           imageBase64: base64Data,
           danceStyle: 'disco',
+          model: selectedModel,
         }),
       })
 
@@ -329,6 +361,38 @@ export default function DanceGIFPage() {
                 />
               </div>
             </Card>
+
+            {/* Model Selection */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-muted-foreground">Model</label>
+              <Select value={selectedModel} onValueChange={(v) => setSelectedModel(v as ModelId)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {IMAGE_MODELS.map((model) => (
+                    <SelectItem key={model.id} value={model.id}>
+                      <div className="flex items-center gap-3">
+                        <span>{model.name}</span>
+                        <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
+                          model.speed === 'fast' 
+                            ? 'bg-green-500/20 text-green-400' 
+                            : model.speed === 'medium'
+                            ? 'bg-yellow-500/20 text-yellow-400'
+                            : 'bg-red-500/20 text-red-400'
+                        }`}>
+                          <Zap className="w-3 h-3" />
+                          {model.speed}
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {IMAGE_MODELS.find(m => m.id === selectedModel)?.description}
+              </p>
+            </div>
 
             {/* Generate Button */}
             <Button
