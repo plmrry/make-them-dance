@@ -1,55 +1,58 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Upload, Sparkles, Loader2, PartyPopper, ChevronDown, Zap } from 'lucide-react'
+import { Upload, Sparkles, Loader2, PartyPopper, Zap, Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 const IMAGE_MODELS = [
   { 
     id: 'google/gemini-2.0-flash-exp-image-generation', 
     name: 'Gemini 2.0 Flash', 
     speed: 'fast',
-    description: 'Fast image generation'
   },
   { 
     id: 'google/gemini-3.1-flash-image-preview', 
     name: 'Gemini 3.1 Flash', 
+    speed: 'fast',
+  },
+  { 
+    id: 'google/gemini-3-pro-image', 
+    name: 'Gemini 3 Pro', 
     speed: 'medium',
-    description: 'Balanced quality & speed'
   },
   { 
     id: 'openai/gpt-image-1', 
     name: 'GPT Image 1', 
     speed: 'slow',
-    description: 'High quality, slower'
+  },
+  { 
+    id: 'openai/gpt-5', 
+    name: 'GPT-5', 
+    speed: 'slow',
   },
 ] as const
 
 type ModelId = typeof IMAGE_MODELS[number]['id']
 
-interface ProcessingState {
-  status: 'idle' | 'uploading' | 'analyzing' | 'generating' | 'creating-gif' | 'done' | 'error'
+interface ModelState {
+  status: 'idle' | 'generating' | 'creating-gif' | 'done' | 'error'
   progress: number
   message: string
+  gif: string | null
+  frames: string[]
 }
 
 export default function DanceGIFPage() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
-  const [selectedModel, setSelectedModel] = useState<ModelId>('google/gemini-2.0-flash-exp-image-generation')
-  const [processing, setProcessing] = useState<ProcessingState>({
-    status: 'idle',
-    progress: 0,
-    message: '',
+  const [modelStates, setModelStates] = useState<Record<ModelId, ModelState>>(() => {
+    const initial: Record<string, ModelState> = {}
+    IMAGE_MODELS.forEach(m => {
+      initial[m.id] = { status: 'idle', progress: 0, message: '', gif: null, frames: [] }
+    })
+    return initial as Record<ModelId, ModelState>
   })
-  const [generatedGif, setGeneratedGif] = useState<string | null>(null)
+  const [isGenerating, setIsGenerating] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const ffmpegRef = useRef<ReturnType<typeof import('@ffmpeg/ffmpeg').FFmpeg> | null>(null)
@@ -73,7 +76,6 @@ export default function DanceGIFPage() {
         })
         
         setFfmpegLoaded(true)
-        console.log('[v0] FFmpeg loaded successfully')
       } catch (error) {
         console.error('[v0] Failed to load FFmpeg:', error)
       }
@@ -91,8 +93,14 @@ export default function DanceGIFPage() {
     const reader = new FileReader()
     reader.onload = (e) => {
       setUploadedImage(e.target?.result as string)
-      setGeneratedGif(null)
-      setProcessing({ status: 'idle', progress: 0, message: '' })
+      // Reset all model states
+      setModelStates(() => {
+        const reset: Record<string, ModelState> = {}
+        IMAGE_MODELS.forEach(m => {
+          reset[m.id] = { status: 'idle', progress: 0, message: '', gif: null, frames: [] }
+        })
+        return reset as Record<ModelId, ModelState>
+      })
     }
     reader.readAsDataURL(file)
   }, [])
@@ -114,7 +122,7 @@ export default function DanceGIFPage() {
     setIsDragging(false)
   }, [])
 
-  const createGifFromFrames = async (frames: string[]): Promise<string> => {
+  const createGifFromFrames = async (frames: string[], modelId: string): Promise<string> => {
     if (!ffmpegRef.current || !ffmpegLoaded) {
       throw new Error('FFmpeg not loaded')
     }
@@ -122,54 +130,57 @@ export default function DanceGIFPage() {
     const ffmpeg = ffmpegRef.current
     const { fetchFile } = await import('@ffmpeg/util')
 
+    const prefix = modelId.replace(/[^a-z0-9]/gi, '_')
+
     // Write each frame to FFmpeg's virtual filesystem
     for (let i = 0; i < frames.length; i++) {
       const frameData = frames[i].startsWith('data:') 
         ? frames[i] 
         : `data:image/png;base64,${frames[i]}`
       
-      await ffmpeg.writeFile(`frame${i.toString().padStart(3, '0')}.png`, await fetchFile(frameData))
+      await ffmpeg.writeFile(`${prefix}_frame${i.toString().padStart(3, '0')}.png`, await fetchFile(frameData))
     }
 
     // Create GIF with looping animation
     await ffmpeg.exec([
       '-framerate', '4',
-      '-i', 'frame%03d.png',
+      '-i', `${prefix}_frame%03d.png`,
       '-vf', 'scale=400:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=256[p];[s1][p]paletteuse=dither=bayer',
       '-loop', '0',
-      'output.gif'
+      `${prefix}_output.gif`
     ])
 
     // Read the output GIF
-    const data = await ffmpeg.readFile('output.gif')
+    const data = await ffmpeg.readFile(`${prefix}_output.gif`)
     const blob = new Blob([data], { type: 'image/gif' })
     
     // Clean up files
     for (let i = 0; i < frames.length; i++) {
-      await ffmpeg.deleteFile(`frame${i.toString().padStart(3, '0')}.png`)
+      await ffmpeg.deleteFile(`${prefix}_frame${i.toString().padStart(3, '0')}.png`)
     }
-    await ffmpeg.deleteFile('output.gif')
+    await ffmpeg.deleteFile(`${prefix}_output.gif`)
 
     return URL.createObjectURL(blob)
   }
 
-  const generateDanceGif = async () => {
-    if (!uploadedImage) return
+  const updateModelState = (modelId: ModelId, updates: Partial<ModelState>) => {
+    setModelStates(prev => ({
+      ...prev,
+      [modelId]: { ...prev[modelId], ...updates }
+    }))
+  }
 
-    setProcessing({ status: 'uploading', progress: 5, message: 'Preparing your image...' })
+  const generateForModel = async (modelId: ModelId, base64Data: string) => {
+    updateModelState(modelId, { status: 'generating', progress: 5, message: 'Starting...' })
 
     try {
-      // Extract base64 data from data URL
-      const base64Data = uploadedImage.split(',')[1]
-
-      // Call the API with SSE streaming
       const response = await fetch('/api/generate-dance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           imageBase64: base64Data,
           danceStyle: 'disco',
-          model: selectedModel,
+          model: modelId,
         }),
       })
 
@@ -203,14 +214,12 @@ export default function DanceGIFPage() {
             const data = JSON.parse(line.slice(6))
             
             if (currentEvent === 'status') {
-              setProcessing({ 
-                status: 'generating', 
+              updateModelState(modelId, { 
                 progress: data.progress, 
                 message: data.message 
               })
             } else if (currentEvent === 'frame') {
-              setProcessing({ 
-                status: 'generating', 
+              updateModelState(modelId, { 
                 progress: data.progress || 70, 
                 message: data.message 
               })
@@ -225,27 +234,39 @@ export default function DanceGIFPage() {
 
       // Create GIF from frames
       if (frames.length > 0) {
-        setProcessing({ status: 'creating-gif', progress: 90, message: 'Assembling your GIF...' })
-        const gifUrl = await createGifFromFrames(frames)
-        setGeneratedGif(gifUrl)
-        setProcessing({ status: 'done', progress: 100, message: 'Your dance is ready!' })
+        updateModelState(modelId, { status: 'creating-gif', progress: 90, message: 'Creating GIF...' })
+        const gifUrl = await createGifFromFrames(frames, modelId)
+        updateModelState(modelId, { status: 'done', progress: 100, message: 'Done!', gif: gifUrl, frames })
       } else {
-        // Demo mode
-        setProcessing({ status: 'creating-gif', progress: 90, message: 'Creating demo animation...' })
-        const demoFrames = await createDemoFrames(uploadedImage)
-        const gifUrl = await createGifFromFrames(demoFrames)
-        setGeneratedGif(gifUrl)
-        setProcessing({ status: 'done', progress: 100, message: 'Demo dance ready!' })
+        // Demo mode for this model
+        updateModelState(modelId, { status: 'creating-gif', progress: 90, message: 'Demo mode...' })
+        const demoFrames = await createDemoFrames(uploadedImage!)
+        const gifUrl = await createGifFromFrames(demoFrames, modelId)
+        updateModelState(modelId, { status: 'done', progress: 100, message: 'Demo', gif: gifUrl, frames: demoFrames })
       }
 
     } catch (error) {
-      console.error('[v0] Error generating dance:', error)
-      setProcessing({ 
+      updateModelState(modelId, { 
         status: 'error', 
         progress: 0, 
-        message: error instanceof Error ? error.message : 'Something went wrong!' 
+        message: error instanceof Error ? error.message : 'Failed'
       })
     }
+  }
+
+  const generateAllModels = async () => {
+    if (!uploadedImage) return
+
+    setIsGenerating(true)
+    const base64Data = uploadedImage.split(',')[1]
+
+    // Start all models in parallel
+    const promises = IMAGE_MODELS.map(model => 
+      generateForModel(model.id, base64Data)
+    )
+
+    await Promise.allSettled(promises)
+    setIsGenerating(false)
   }
 
   // Create demo frames by applying CSS-like transformations
@@ -297,13 +318,11 @@ export default function DanceGIFPage() {
     return frames
   }
 
-
+  const hasAnyResults = Object.values(modelStates).some(s => s.gif !== null)
 
   return (
     <main className="min-h-screen bg-background">
-
-
-      <div className="max-w-4xl mx-auto px-4 py-8 md:py-12">
+      <div className="max-w-6xl mx-auto px-4 py-8 md:py-12">
         {/* Hero Section */}
         {!uploadedImage && (
           <div className="text-center mb-8">
@@ -316,7 +335,7 @@ export default function DanceGIFPage() {
         {/* Upload Area */}
         {!uploadedImage && (
           <Card
-            className={`relative overflow-hidden transition-all duration-300 cursor-pointer group ${
+            className={`relative overflow-hidden transition-all duration-300 cursor-pointer group max-w-2xl mx-auto ${
               isDragging
                 ? 'border-primary border-2 bg-primary/5 scale-[1.02]'
                 : 'border-dashed border-2 hover:border-primary/50 hover:bg-muted/50'
@@ -349,31 +368,64 @@ export default function DanceGIFPage() {
         )}
 
         {/* Uploaded Image & Controls */}
-        {uploadedImage && !generatedGif && (
-          <div className="space-y-6">
-            {/* Preview Card */}
-            <Card className="overflow-hidden">
-              <div className="aspect-square max-w-md mx-auto relative bg-muted">
-                <img
-                  src={uploadedImage}
-                  alt="Uploaded"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-            </Card>
+        {uploadedImage && (
+          <div className="space-y-8">
+            {/* Top section: Image preview and generate button */}
+            <div className="flex flex-col md:flex-row gap-6 items-center">
+              <Card className="overflow-hidden flex-shrink-0">
+                <div className="w-48 h-48 relative bg-muted">
+                  <img
+                    src={uploadedImage}
+                    alt="Uploaded"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              </Card>
 
-            {/* Model Selection */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">Model</label>
-              <Select value={selectedModel} onValueChange={(v) => setSelectedModel(v as ModelId)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {IMAGE_MODELS.map((model) => (
-                    <SelectItem key={model.id} value={model.id}>
-                      <div className="flex items-center gap-3">
-                        <span>{model.name}</span>
+              <div className="flex-1 space-y-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-foreground">Ready to dance?</h2>
+                  <p className="text-muted-foreground">
+                    Running {IMAGE_MODELS.length} models in parallel
+                  </p>
+                </div>
+
+                <Button
+                  size="lg"
+                  className="py-6 px-8 text-lg font-semibold"
+                  onClick={generateAllModels}
+                  disabled={isGenerating || !ffmpegLoaded}
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      Generating...
+                    </>
+                  ) : !ffmpegLoaded ? (
+                    <>
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      Loading FFmpeg...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5 mr-2" />
+                      Make Them Dance!
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+
+            {/* Model Progress Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {IMAGE_MODELS.map((model) => {
+                const state = modelStates[model.id]
+                return (
+                  <Card key={model.id} className="p-4 space-y-3">
+                    {/* Model Header */}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-foreground">{model.name}</span>
                         <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
                           model.speed === 'fast' 
                             ? 'bg-green-500/20 text-green-400' 
@@ -385,96 +437,66 @@ export default function DanceGIFPage() {
                           {model.speed}
                         </span>
                       </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                {IMAGE_MODELS.find(m => m.id === selectedModel)?.description}
-              </p>
+                      {state.status === 'done' && (
+                        <Check className="w-5 h-5 text-green-500" />
+                      )}
+                      {state.status === 'error' && (
+                        <X className="w-5 h-5 text-red-500" />
+                      )}
+                    </div>
+
+                    {/* Progress or Result */}
+                    {state.status === 'idle' && (
+                      <div className="h-32 flex items-center justify-center bg-muted/30 rounded-lg">
+                        <span className="text-sm text-muted-foreground">Waiting...</span>
+                      </div>
+                    )}
+
+                    {(state.status === 'generating' || state.status === 'creating-gif') && (
+                      <div className="space-y-2">
+                        <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-foreground transition-all duration-300 rounded-full"
+                            style={{ width: `${state.progress}%` }}
+                          />
+                        </div>
+                        <div className="font-mono text-xs text-muted-foreground bg-muted/50 rounded p-2 h-24 overflow-hidden">
+                          {state.message}
+                        </div>
+                      </div>
+                    )}
+
+                    {state.status === 'done' && state.gif && (
+                      <div className="rounded-lg overflow-hidden bg-muted">
+                        <img
+                          src={state.gif}
+                          alt={`${model.name} result`}
+                          className="w-full h-32 object-contain"
+                        />
+                      </div>
+                    )}
+
+                    {state.status === 'error' && (
+                      <div className="h-32 flex items-center justify-center bg-red-500/10 rounded-lg p-2">
+                        <span className="text-sm text-red-400 text-center">{state.message}</span>
+                      </div>
+                    )}
+                  </Card>
+                )
+              })}
             </div>
 
-            {/* Generate Button */}
-            <Button
-              size="lg"
-              className="w-full py-6 text-lg font-semibold"
-              onClick={generateDanceGif}
-              disabled={processing.status !== 'idle' && processing.status !== 'error' || !ffmpegLoaded}
-            >
-              {processing.status !== 'idle' && processing.status !== 'error' && processing.status !== 'done' ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  {processing.message}
-                </>
-              ) : !ffmpegLoaded ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Loading FFmpeg...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-5 h-5 mr-2" />
-                  Make Me Dance!
-                </>
-              )}
-            </Button>
-
-            {/* Progress Display */}
-            {processing.status !== 'idle' && processing.status !== 'error' && processing.status !== 'done' && (
-              <Card className="p-6 space-y-4">
-                <div className="space-y-2">
-                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-foreground transition-all duration-300 rounded-full"
-                      style={{ width: `${processing.progress}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Progress</span>
-                    <span>{processing.progress}%</span>
-                  </div>
-                </div>
-                <div className="font-mono text-sm text-foreground bg-muted/50 rounded-lg p-4 min-h-[60px]">
-                  {processing.message}
-                </div>
-              </Card>
-            )}
-
-            {/* Error State */}
-            {processing.status === 'error' && (
-              <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl text-center">
-                <p className="text-destructive font-medium">{processing.message}</p>
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => setProcessing({ status: 'idle', progress: 0, message: '' })}>
-                  Try Again
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Generated GIF Result */}
-        {generatedGif && (
-          <div className="space-y-6">
-            <Card className="overflow-hidden bg-gradient-to-br from-primary/5 to-accent/5">
-              <div className="p-6 text-center">
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full text-primary font-medium text-sm mb-4">
+            {/* Success message */}
+            {hasAnyResults && !isGenerating && (
+              <div className="text-center">
+                <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full text-primary font-medium text-sm">
                   <PartyPopper className="w-4 h-4" />
-                  Your dance is ready!
-                </div>
-                <div className="aspect-square max-w-md mx-auto rounded-xl overflow-hidden bg-muted shadow-lg">
-                  <img
-                    src={generatedGif}
-                    alt="Dancing GIF"
-                    className="w-full h-full object-contain"
-                  />
+                  Generation complete!
                 </div>
               </div>
-            </Card>
-
-
+            )}
           </div>
         )}
-
       </div>
     </main>
   )
