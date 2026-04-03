@@ -210,7 +210,7 @@ export default function DanceGIFPage() {
     ]
 
     for (const transform of transforms) {
-      ctx.fillStyle = '#f0e6f6'
+      ctx.fillStyle = '#141414'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
       
       ctx.save()
