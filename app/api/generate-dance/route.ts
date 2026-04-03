@@ -1,14 +1,9 @@
 import { generateText } from 'ai'
 
 export async function POST(req: Request) {
-  console.log('[v0] generate-dance API called')
-  
   const { imageBase64, danceStyle } = await req.json()
-  console.log('[v0] Received danceStyle:', danceStyle)
-  console.log('[v0] Image base64 length:', imageBase64?.length || 0)
 
   if (!imageBase64) {
-    console.log('[v0] Error: No image provided')
     return Response.json({ error: 'No image provided' }, { status: 400 })
   }
 
@@ -41,76 +36,99 @@ export async function POST(req: Request) {
 
   const style = (danceStyle as keyof typeof dancePrompts) || 'disco'
   const poses = dancePrompts[style]
-  console.log('[v0] Using dance style:', style)
-  console.log('[v0] Number of poses:', poses.length)
 
-  try {
-    // Generate dance frame images using Gemini's multimodal image generation
-    const frames: string[] = []
-    
-    for (let i = 0; i < poses.length; i++) {
-      console.log(`[v0] Generating frame ${i + 1}/${poses.length}: ${poses[i]}`)
-      
+  // Create a streaming response
+  const encoder = new TextEncoder()
+  
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (event: string, data: unknown) => {
+        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
+      }
+
       try {
-        const frameResult = await generateText({
-          model: 'google/gemini-3.1-flash-image-preview',
-          messages: [
-            {
-              role: 'user',
-              content: [
+        send('status', { message: 'Analyzing your image...', progress: 10 })
+        
+        const frames: string[] = []
+        
+        for (let i = 0; i < poses.length; i++) {
+          const poseDescription = poses[i]
+          send('status', { 
+            message: `Generating frame ${i + 1} of ${poses.length}: ${poseDescription}`,
+            progress: 20 + Math.floor((i / poses.length) * 60)
+          })
+          
+          try {
+            const frameResult = await generateText({
+              model: 'google/gemini-3.1-flash-image-preview',
+              messages: [
                 {
-                  type: 'image',
-                  image: `data:image/jpeg;base64,${imageBase64}`,
-                },
-                {
-                  type: 'text',
-                  text: `Look at this person in the image. Generate a new image showing this same person in this dance pose: "${poses[i]}". 
+                  role: 'user',
+                  content: [
+                    {
+                      type: 'image',
+                      image: `data:image/jpeg;base64,${imageBase64}`,
+                    },
+                    {
+                      type: 'text',
+                      text: `Look at this person in the image. Generate a new image showing this same person in this dance pose: "${poseDescription}". 
 Keep the person's face, clothing, and appearance exactly the same. Only change their body position to match the dance pose.
 Use a simple dark background. Make the pose energetic and fun!`,
+                    },
+                  ],
                 },
               ],
-            },
-          ],
+            })
+
+            if (frameResult.files && frameResult.files.length > 0) {
+              for (const file of frameResult.files) {
+                if (file.mediaType?.startsWith('image/') && file.base64) {
+                  frames.push(file.base64)
+                  send('frame', { 
+                    index: i, 
+                    total: poses.length,
+                    message: `Frame ${i + 1} generated successfully`
+                  })
+                  break
+                }
+              }
+            }
+          } catch (frameError) {
+            send('status', { 
+              message: `Frame ${i + 1} failed, continuing...`,
+              progress: 20 + Math.floor((i / poses.length) * 60)
+            })
+          }
+        }
+
+        send('status', { 
+          message: frames.length > 0 ? 'Preparing frames for GIF creation...' : 'Using demo mode (AI frames unavailable)',
+          progress: 85 
         })
 
-        console.log(`[v0] Frame ${i + 1} result - text length:`, frameResult.text?.length || 0)
-        console.log(`[v0] Frame ${i + 1} result - files:`, frameResult.files?.length || 0)
-        console.log(`[v0] Frame ${i + 1} result - finishReason:`, frameResult.finishReason)
+        send('complete', { 
+          frames,
+          poses,
+          message: frames.length > 0 
+            ? `Generated ${frames.length} dance frames!` 
+            : 'Image generation not available. Using demo mode!',
+        })
 
-        // Extract generated image from files array
-        if (frameResult.files && frameResult.files.length > 0) {
-          for (const file of frameResult.files) {
-            console.log(`[v0] Frame ${i + 1} file - mediaType:`, file.mediaType)
-            if (file.mediaType?.startsWith('image/') && file.base64) {
-              console.log(`[v0] Frame ${i + 1} - Found image, base64 length:`, file.base64.length)
-              frames.push(file.base64)
-              break
-            }
-          }
-        } else {
-          console.log(`[v0] Frame ${i + 1} - No files in response`)
-        }
-      } catch (frameError) {
-        console.error(`[v0] Error generating frame ${i + 1}:`, frameError)
+        controller.close()
+      } catch (error) {
+        send('error', { 
+          message: error instanceof Error ? error.message : 'Failed to generate dance frames'
+        })
+        controller.close()
       }
     }
+  })
 
-    console.log('[v0] Total frames generated:', frames.length)
-
-    // Return frames (client will handle the case with no frames)
-    return Response.json({ 
-      frames,
-      poses,
-      message: frames.length > 0 
-        ? `Generated ${frames.length} dance frames!` 
-        : 'Image generation not available. Using demo mode!',
-    })
-
-  } catch (error) {
-    console.error('[v0] Error in generate-dance:', error)
-    return Response.json({ 
-      error: 'Failed to generate dance frames',
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 })
-  }
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+    },
+  })
 }

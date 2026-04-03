@@ -125,15 +125,13 @@ export default function DanceGIFPage() {
   const generateDanceGif = async () => {
     if (!uploadedImage) return
 
-    setProcessing({ status: 'uploading', progress: 10, message: 'Preparing your image...' })
+    setProcessing({ status: 'uploading', progress: 5, message: 'Preparing your image...' })
 
     try {
       // Extract base64 data from data URL
       const base64Data = uploadedImage.split(',')[1]
 
-      setProcessing({ status: 'analyzing', progress: 25, message: 'AI is studying your moves...' })
-
-      // Call the API to generate dance frames
+      // Call the API with SSE streaming
       const response = await fetch('/api/generate-dance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -143,31 +141,69 @@ export default function DanceGIFPage() {
         }),
       })
 
-      const data = await response.json()
-
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to generate dance')
+        throw new Error('Failed to start generation')
       }
 
-      setProcessing({ status: 'generating', progress: 60, message: 'Creating dance frames...' })
+      const reader = response.body?.getReader()
+      const decoder = new TextDecoder()
+      
+      if (!reader) {
+        throw new Error('No response stream')
+      }
 
-      // Check if we got frames back
-      if (data.frames && data.frames.length > 0) {
-        setProcessing({ status: 'creating-gif', progress: 80, message: 'Assembling your GIF...' })
-        
-        // Use FFmpeg to create the GIF
-        const gifUrl = await createGifFromFrames(data.frames)
+      let frames: string[] = []
+      let buffer = ''
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+
+        let currentEvent = ''
+        for (const line of lines) {
+          if (line.startsWith('event: ')) {
+            currentEvent = line.slice(7)
+          } else if (line.startsWith('data: ')) {
+            const data = JSON.parse(line.slice(6))
+            
+            if (currentEvent === 'status') {
+              setProcessing({ 
+                status: 'generating', 
+                progress: data.progress, 
+                message: data.message 
+              })
+            } else if (currentEvent === 'frame') {
+              setProcessing({ 
+                status: 'generating', 
+                progress: data.progress || 70, 
+                message: data.message 
+              })
+            } else if (currentEvent === 'complete') {
+              frames = data.frames || []
+            } else if (currentEvent === 'error') {
+              throw new Error(data.message)
+            }
+          }
+        }
+      }
+
+      // Create GIF from frames
+      if (frames.length > 0) {
+        setProcessing({ status: 'creating-gif', progress: 90, message: 'Assembling your GIF...' })
+        const gifUrl = await createGifFromFrames(frames)
         setGeneratedGif(gifUrl)
         setProcessing({ status: 'done', progress: 100, message: 'Your dance is ready!' })
       } else {
-        // Demo mode - create a simple animation from the original image
-        setProcessing({ status: 'creating-gif', progress: 80, message: 'Creating demo animation...' })
-        
-        // Create demo frames by applying transformations to the original
+        // Demo mode
+        setProcessing({ status: 'creating-gif', progress: 90, message: 'Creating demo animation...' })
         const demoFrames = await createDemoFrames(uploadedImage)
         const gifUrl = await createGifFromFrames(demoFrames)
         setGeneratedGif(gifUrl)
-        setProcessing({ status: 'done', progress: 100, message: 'Demo dance ready! (AI frames unavailable)' })
+        setProcessing({ status: 'done', progress: 100, message: 'Demo dance ready!' })
       }
 
     } catch (error) {
@@ -319,17 +355,25 @@ export default function DanceGIFPage() {
               )}
             </Button>
 
-            {/* Progress Bar */}
+            {/* Progress Display */}
             {processing.status !== 'idle' && processing.status !== 'error' && processing.status !== 'done' && (
-              <div className="space-y-2">
-                <div className="h-2 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary transition-all duration-500 rounded-full"
-                    style={{ width: `${processing.progress}%` }}
-                  />
+              <Card className="p-6 space-y-4">
+                <div className="space-y-2">
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-foreground transition-all duration-300 rounded-full"
+                      style={{ width: `${processing.progress}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>Progress</span>
+                    <span>{processing.progress}%</span>
+                  </div>
                 </div>
-                <p className="text-sm text-center text-muted-foreground">{processing.message}</p>
-              </div>
+                <div className="font-mono text-sm text-foreground bg-muted/50 rounded-lg p-4 min-h-[60px]">
+                  {processing.message}
+                </div>
+              </Card>
             )}
 
             {/* Error State */}
