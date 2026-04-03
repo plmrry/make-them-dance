@@ -1,7 +1,7 @@
 import { generateText } from 'ai'
 
 export async function POST(req: Request) {
-  const { imageBase64, danceStyle, model } = await req.json()
+  const { imageBase64, model } = await req.json()
 
   if (!imageBase64) {
     return Response.json({ error: 'No image provided' }, { status: 400 })
@@ -10,37 +10,15 @@ export async function POST(req: Request) {
   const selectedModel = model || 'google/gemini-2.0-flash-exp-image-generation'
   console.log('[v0] Using model:', selectedModel)
 
-  const dancePrompts = {
-    disco: [
-      "person doing a disco point pose with right arm extended up",
-      "person with both arms pointing diagonally in disco stance",
-      "person in disco pose with one knee bent, arms crossed",
-      "person pointing to the sky, leaning back in disco style",
-    ],
-    robot: [
-      "person in robot dance pose, arms bent at 90 degrees",
-      "person doing mechanical robot move, one arm extended stiff",
-      "person in robot stance, angular arm positions",
-      "person doing robot isolation with stiff body",
-    ],
-    hiphop: [
-      "person in hip hop stance with knees bent, leaning",
-      "person doing hip hop freeze pose, low stance",
-      "person in b-boy stance with arms balanced",
-      "person hitting hip hop pose with wide stance",
-    ],
-    silly: [
-      "person doing silly walk with knees high",
-      "person in funny pose with arms flailing",
-      "person in ridiculous contorted dance pose",
-      "person doing exaggerated goofy dance move",
-    ],
-  }
+  // 5 distinct disco poses
+  const poses = [
+    "standing with right arm pointed up to the ceiling, finger pointing, disco pose",
+    "both arms extended to the sides at shoulder height, legs apart, ready to dance",
+    "left arm raised high, right arm on hip, slight lean to the right, funky pose",
+    "both hands near face, elbows out, knees bent, getting low",
+    "arms crossed in front then flung outward, energetic finishing pose",
+  ]
 
-  const style = (danceStyle as keyof typeof dancePrompts) || 'disco'
-  const poses = dancePrompts[style]
-
-  // Create a streaming response
   const encoder = new TextEncoder()
   
   const stream = new ReadableStream({
@@ -50,16 +28,18 @@ export async function POST(req: Request) {
       }
 
       try {
-        send('status', { message: 'Analyzing your image...', progress: 10 })
+        send('status', { message: 'Starting...', progress: 5 })
         
         const frames: string[] = []
         
         for (let i = 0; i < poses.length; i++) {
           const poseDescription = poses[i]
           send('status', { 
-            message: `Generating frame ${i + 1} of ${poses.length}: ${poseDescription}`,
-            progress: 20 + Math.floor((i / poses.length) * 60)
+            message: `Frame ${i + 1}/${poses.length}: ${poseDescription}`,
+            progress: 10 + Math.floor((i / poses.length) * 80)
           })
+          
+          console.log(`[v0] ${selectedModel} - Generating frame ${i + 1}`)
           
           try {
             const frameResult = await generateText({
@@ -74,14 +54,14 @@ export async function POST(req: Request) {
                     },
                     {
                       type: 'text',
-                      text: `Look at this person in the image. Generate a new image showing this same person in this dance pose: "${poseDescription}". 
-Keep the person's face, clothing, and appearance exactly the same. Only change their body position to match the dance pose.
-Use a simple dark background. Make the pose energetic and fun!`,
+                      text: `Generate a NEW image showing this SAME person in this dance pose: "${poseDescription}". Keep their face, hair, clothing EXACTLY the same. Only change body position. Use a dark background.`,
                     },
                   ],
                 },
               ],
             })
+
+            console.log(`[v0] ${selectedModel} - Frame ${i + 1} files:`, frameResult.files?.length)
 
             if (frameResult.files && frameResult.files.length > 0) {
               for (const file of frameResult.files) {
@@ -90,37 +70,36 @@ Use a simple dark background. Make the pose energetic and fun!`,
                   send('frame', { 
                     index: i, 
                     total: poses.length,
-                    message: `Frame ${i + 1} generated successfully`
+                    frame: file.base64,
+                    message: `Frame ${i + 1} done`,
+                    progress: 10 + Math.floor(((i + 1) / poses.length) * 80)
                   })
                   break
                 }
               }
             }
           } catch (frameError) {
+            console.error(`[v0] ${selectedModel} - Frame ${i + 1} error:`, frameError)
             send('status', { 
-              message: `Frame ${i + 1} failed, continuing...`,
-              progress: 20 + Math.floor((i / poses.length) * 60)
+              message: `Frame ${i + 1} failed`,
+              progress: 10 + Math.floor((i / poses.length) * 80)
             })
           }
         }
 
-        send('status', { 
-          message: frames.length > 0 ? 'Preparing frames for GIF creation...' : 'Using demo mode (AI frames unavailable)',
-          progress: 85 
-        })
+        console.log(`[v0] ${selectedModel} - Done. Frames: ${frames.length}`)
 
         send('complete', { 
           frames,
-          poses,
-          message: frames.length > 0 
-            ? `Generated ${frames.length} dance frames!` 
-            : 'Image generation not available. Using demo mode!',
+          frameCount: frames.length,
+          message: frames.length > 0 ? `${frames.length} frames` : 'No frames',
         })
 
         controller.close()
       } catch (error) {
+        console.error(`[v0] ${selectedModel} - Error:`, error)
         send('error', { 
-          message: error instanceof Error ? error.message : 'Failed to generate dance frames'
+          message: error instanceof Error ? error.message : 'Failed'
         })
         controller.close()
       }
