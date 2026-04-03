@@ -208,11 +208,6 @@ export default function DanceGIFPage() {
               })
             } else if (currentEvent === 'frame') {
               // Update frames array incrementally
-              console.log(`[v0] ${modelId} received frame event:`, { 
-                hasFrame: !!data.frame, 
-                frameLength: data.frame?.length,
-                index: data.index 
-              })
               if (data.frame) {
                 frames = [...frames, data.frame]
                 updateModelState(modelId, { 
@@ -222,10 +217,6 @@ export default function DanceGIFPage() {
                 })
               }
             } else if (currentEvent === 'complete') {
-              console.log(`[v0] ${modelId} complete event:`, { 
-                framesInData: data.frames?.length,
-                framesCollected: frames.length 
-              })
               frames = data.frames || frames
             } else if (currentEvent === 'error') {
               throw new Error(data.message)
@@ -532,26 +523,28 @@ export default function DanceGIFPage() {
                         <div className="font-mono text-xs text-muted-foreground">
                           {state.message}
                         </div>
-                        {/* Show frames as they come in */}
-                        {state.frames.length > 0 && (
-                          <div className="flex gap-2 overflow-x-auto py-2">
-                            {state.frames.map((frame, idx) => (
-                              <div key={idx} className="flex-shrink-0 w-20 h-20 rounded bg-muted overflow-hidden">
-                                <img 
-                                  src={frame.startsWith('data:') ? frame : `data:image/png;base64,${frame}`}
-                                  alt={`Frame ${idx + 1}`}
-                                  className="w-full h-full object-contain"
-                                />
+                        {/* Always show 5 slots, fill in as frames arrive */}
+                        <div className="flex gap-2 overflow-x-auto py-2">
+                          {Array.from({ length: 5 }).map((_, idx) => {
+                            const frame = state.frames[idx]
+                            return (
+                              <div key={idx} className="flex-shrink-0 w-20 h-20 rounded bg-muted overflow-hidden flex items-center justify-center">
+                                {frame ? (
+                                  <img 
+                                    src={frame.startsWith('data:') ? frame : `data:image/png;base64,${frame}`}
+                                    alt={`Frame ${idx + 1}`}
+                                    className="w-full h-full object-contain"
+                                  />
+                                ) : (
+                                  <div className="text-center">
+                                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground mx-auto" />
+                                    <span className="text-xs text-muted-foreground">{idx + 1}</span>
+                                  </div>
+                                )}
                               </div>
-                            ))}
-                            {/* Placeholder for remaining frames */}
-                            {Array.from({ length: 5 - state.frames.length }).map((_, idx) => (
-                              <div key={`placeholder-${idx}`} className="flex-shrink-0 w-20 h-20 rounded bg-muted/50 flex items-center justify-center">
-                                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                            )
+                          })}
+                        </div>
                       </div>
                     )}
 

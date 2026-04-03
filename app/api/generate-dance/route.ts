@@ -10,13 +10,13 @@ export async function POST(req: Request) {
   const selectedModel = model || 'google/gemini-2.0-flash-exp-image-generation'
   console.log('[v0] Using model:', selectedModel)
 
-  // 5 distinct disco poses
+  // 5 distinct disco poses with EXAGGERATED arm and leg movements
   const poses = [
-    "standing with right arm pointed up to the ceiling, finger pointing, disco pose",
-    "both arms extended to the sides at shoulder height, legs apart, ready to dance",
-    "left arm raised high, right arm on hip, slight lean to the right, funky pose",
-    "both hands near face, elbows out, knees bent, getting low",
-    "arms crossed in front then flung outward, energetic finishing pose",
+    "RIGHT ARM stretched ALL THE WAY UP to the sky pointing at ceiling, LEFT LEG kicked out to the side, dramatic disco pose",
+    "BOTH ARMS flung wide open horizontally like a T-pose, LEGS spread far apart in wide stance, energetic",
+    "LEFT ARM raised HIGH above head, RIGHT ARM reaching down to touch RIGHT ANKLE, deep side lunge with bent knee",
+    "BOTH ARMS crossed then THROWN outward explosively, JUMPING with BOTH LEGS off the ground, mid-air pose",
+    "SQUATTING LOW with knees deeply bent, BOTH ARMS pumping down toward the floor, getting low disco move",
   ]
 
   const encoder = new TextEncoder()
