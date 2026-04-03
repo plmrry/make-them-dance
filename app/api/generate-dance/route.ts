@@ -1,129 +1,113 @@
 import { generateText } from 'ai'
 
 export async function POST(req: Request) {
+  console.log('[v0] generate-dance API called')
+  
   const { imageBase64, danceStyle } = await req.json()
+  console.log('[v0] Received danceStyle:', danceStyle)
+  console.log('[v0] Image base64 length:', imageBase64?.length || 0)
 
   if (!imageBase64) {
+    console.log('[v0] Error: No image provided')
     return Response.json({ error: 'No image provided' }, { status: 400 })
   }
 
   const dancePrompts = {
     disco: [
-      "person doing a disco point pose with right arm extended up and left arm at hip",
-      "person doing a disco pose with both arms pointing diagonally, legs spread",
-      "person in disco stance with one knee bent, arms crossed at chest",
-      "person pointing to the sky with one arm, other arm behind back, leaning",
+      "person doing a disco point pose with right arm extended up",
+      "person with both arms pointing diagonally in disco stance",
+      "person in disco pose with one knee bent, arms crossed",
+      "person pointing to the sky, leaning back in disco style",
     ],
     robot: [
-      "person in robot dance pose, arms bent at 90 degrees, head tilted",
-      "person doing mechanical robot move, one arm extended, body stiff",
-      "person in robot stance, both arms at different angles, frozen mid-motion",
-      "person doing robot isolation, body parts in angular positions",
+      "person in robot dance pose, arms bent at 90 degrees",
+      "person doing mechanical robot move, one arm extended stiff",
+      "person in robot stance, angular arm positions",
+      "person doing robot isolation with stiff body",
     ],
     hiphop: [
-      "person in hip hop stance, one arm raised, knees bent, leaning back",
-      "person doing hip hop freeze pose, body low to ground, arm supporting",
-      "person in b-boy stance, one leg extended, arms balanced",
-      "person hitting hip hop pose with crossed arms and wide stance",
+      "person in hip hop stance with knees bent, leaning",
+      "person doing hip hop freeze pose, low stance",
+      "person in b-boy stance with arms balanced",
+      "person hitting hip hop pose with wide stance",
     ],
     silly: [
-      "person doing an exaggerated silly walk with knees high",
-      "person in funny pose with arms flailing and surprised expression",
-      "person doing the worm dance move on floor",
-      "person in ridiculous contorted dance pose with twisted limbs",
+      "person doing silly walk with knees high",
+      "person in funny pose with arms flailing",
+      "person in ridiculous contorted dance pose",
+      "person doing exaggerated goofy dance move",
     ],
   }
 
-  const style = danceStyle as keyof typeof dancePrompts || 'disco'
+  const style = (danceStyle as keyof typeof dancePrompts) || 'disco'
   const poses = dancePrompts[style]
+  console.log('[v0] Using dance style:', style)
+  console.log('[v0] Number of poses:', poses.length)
 
   try {
-    // Generate multiple dance frame descriptions using AI
-    const { text } = await generateText({
-      model: 'openai/gpt-5-mini',
-      system: `You are an expert at describing dance poses for image generation. 
-Given an input image of a person, describe 6 different dance poses that would create a fun animated sequence.
-Each pose should flow naturally into the next to create a dancing loop.
-Output ONLY a JSON array of 6 pose descriptions, nothing else.
-Make the poses energetic and fun!`,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'image',
-              image: imageBase64,
-            },
-            {
-              type: 'text',
-              text: `Based on this person, create 6 ${style} dance pose descriptions. 
-Base the poses on these examples but make them specific to this person:
-${poses.join('\n')}
-
-Output as a JSON array of 6 strings, each describing a distinct dance pose.`,
-            },
-          ],
-        },
-      ],
-    })
-
-    // Parse the dance poses
-    let dancePoses: string[]
-    try {
-      dancePoses = JSON.parse(text)
-    } catch {
-      // Fallback to default poses if parsing fails
-      dancePoses = [
-        ...poses,
-        poses[0],
-        poses[1],
-      ]
-    }
-
-    // Generate dance frame images using a multimodal model
+    // Generate dance frame images using Gemini's multimodal image generation
     const frames: string[] = []
     
-    for (let i = 0; i < Math.min(dancePoses.length, 6); i++) {
-      const frameResult = await generateText({
-        model: 'google/gemini-3.1-flash-image-preview',
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'image',
-                image: imageBase64,
-              },
-              {
-                type: 'text',
-                text: `Transform this person into a dancing pose: ${dancePoses[i]}. 
-Keep the same person, same face, same clothing, but change their body position to match the dance pose.
-The background should be a simple solid color. Make it look fun and energetic!
-Generate an image showing this dance pose.`,
-              },
-            ],
-          },
-        ],
-      })
+    for (let i = 0; i < poses.length; i++) {
+      console.log(`[v0] Generating frame ${i + 1}/${poses.length}: ${poses[i]}`)
+      
+      try {
+        const frameResult = await generateText({
+          model: 'google/gemini-3.1-flash-image-preview',
+          messages: [
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'image',
+                  image: `data:image/jpeg;base64,${imageBase64}`,
+                },
+                {
+                  type: 'text',
+                  text: `Look at this person in the image. Generate a new image showing this same person in this dance pose: "${poses[i]}". 
+Keep the person's face, clothing, and appearance exactly the same. Only change their body position to match the dance pose.
+Use a simple dark background. Make the pose energetic and fun!`,
+                },
+              ],
+            },
+          ],
+        })
 
-      // Extract generated image if available
-      if (frameResult.images && frameResult.images.length > 0) {
-        frames.push(frameResult.images[0].base64)
+        console.log(`[v0] Frame ${i + 1} result - text length:`, frameResult.text?.length || 0)
+        console.log(`[v0] Frame ${i + 1} result - files:`, frameResult.files?.length || 0)
+        console.log(`[v0] Frame ${i + 1} result - finishReason:`, frameResult.finishReason)
+
+        // Extract generated image from files array
+        if (frameResult.files && frameResult.files.length > 0) {
+          for (const file of frameResult.files) {
+            console.log(`[v0] Frame ${i + 1} file - mediaType:`, file.mediaType)
+            if (file.mediaType?.startsWith('image/') && file.base64) {
+              console.log(`[v0] Frame ${i + 1} - Found image, base64 length:`, file.base64.length)
+              frames.push(file.base64)
+              break
+            }
+          }
+        } else {
+          console.log(`[v0] Frame ${i + 1} - No files in response`)
+        }
+      } catch (frameError) {
+        console.error(`[v0] Error generating frame ${i + 1}:`, frameError)
       }
     }
 
-    // If we didn't get enough frames, we'll return what we have
-    // The client can handle creating a GIF with fewer frames
+    console.log('[v0] Total frames generated:', frames.length)
+
+    // Return frames (client will handle the case with no frames)
     return Response.json({ 
       frames,
-      poses: dancePoses,
+      poses,
       message: frames.length > 0 
         ? `Generated ${frames.length} dance frames!` 
-        : 'Image generation not available. Try using the demo mode!',
+        : 'Image generation not available. Using demo mode!',
     })
 
   } catch (error) {
-    console.error('Error generating dance:', error)
+    console.error('[v0] Error in generate-dance:', error)
     return Response.json({ 
       error: 'Failed to generate dance frames',
       details: error instanceof Error ? error.message : 'Unknown error'
