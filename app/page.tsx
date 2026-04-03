@@ -1,11 +1,9 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Upload, Sparkles, Download, Loader2, Music, PartyPopper, RotateCcw } from 'lucide-react'
+import { Upload, Sparkles, Download, Loader2, PartyPopper, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-
-type DanceStyle = 'disco' | 'robot' | 'hiphop' | 'silly'
 
 interface ProcessingState {
   status: 'idle' | 'uploading' | 'analyzing' | 'generating' | 'creating-gif' | 'done' | 'error'
@@ -15,7 +13,6 @@ interface ProcessingState {
 
 export default function DanceGIFPage() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
-  const [danceStyle, setDanceStyle] = useState<DanceStyle>('disco')
   const [processing, setProcessing] = useState<ProcessingState>({
     status: 'idle',
     progress: 0,
@@ -142,7 +139,7 @@ export default function DanceGIFPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           imageBase64: base64Data,
-          danceStyle,
+          danceStyle: 'disco',
         }),
       })
 
@@ -237,7 +234,7 @@ export default function DanceGIFPage() {
     
     const link = document.createElement('a')
     link.href = generatedGif
-    link.download = `dance-${danceStyle}-${Date.now()}.gif`
+    link.download = `dance-${Date.now()}.gif`
     link.click()
   }
 
@@ -247,32 +244,19 @@ export default function DanceGIFPage() {
     setProcessing({ status: 'idle', progress: 0, message: '' })
   }
 
-  const styleOptions: { value: DanceStyle; label: string; emoji: string }[] = [
-    { value: 'disco', label: 'Disco', emoji: '🕺' },
-    { value: 'robot', label: 'Robot', emoji: '🤖' },
-    { value: 'hiphop', label: 'Hip Hop', emoji: '🎤' },
-    { value: 'silly', label: 'Silly', emoji: '🤪' },
-  ]
-
   return (
     <main className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-              <Music className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="font-bold text-xl tracking-tight">DanceGIF</span>
-          </div>
-          {uploadedImage && (
+      {uploadedImage && (
+        <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-10">
+          <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-end">
             <Button variant="ghost" size="sm" onClick={reset}>
               <RotateCcw className="w-4 h-4 mr-2" />
               Start Over
             </Button>
-          )}
-        </div>
-      </header>
+          </div>
+        </header>
+      )}
 
       <div className="max-w-4xl mx-auto px-4 py-8 md:py-12">
         {/* Hero Section */}
@@ -336,27 +320,6 @@ export default function DanceGIFPage() {
                 />
               </div>
             </Card>
-
-            {/* Dance Style Selection */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-muted-foreground">Choose your dance style</label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {styleOptions.map((style) => (
-                  <button
-                    key={style.value}
-                    onClick={() => setDanceStyle(style.value)}
-                    className={`p-4 rounded-xl border-2 transition-all text-center ${
-                      danceStyle === style.value
-                        ? 'border-primary bg-primary/10 scale-[1.02]'
-                        : 'border-border hover:border-primary/50 hover:bg-muted/50'
-                    }`}
-                  >
-                    <span className="text-2xl mb-1 block">{style.emoji}</span>
-                    <span className="font-medium text-sm">{style.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
 
             {/* Generate Button */}
             <Button
@@ -440,27 +403,7 @@ export default function DanceGIFPage() {
           </div>
         )}
 
-        {/* Feature Pills */}
-        {!uploadedImage && (
-          <div className="flex flex-wrap justify-center gap-3 mt-12">
-            {['AI-Powered', 'Works Offline', 'Free to Use', 'No Sign-up'].map((feature) => (
-              <span
-                key={feature}
-                className="px-4 py-2 bg-muted rounded-full text-sm font-medium text-muted-foreground"
-              >
-                {feature}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
-
-      {/* Footer */}
-      <footer className="border-t border-border/50 mt-auto">
-        <div className="max-w-4xl mx-auto px-4 py-6 text-center text-sm text-muted-foreground">
-          Built with AI SDK, FFmpeg WASM, and lots of groove
-        </div>
-      </footer>
     </main>
   )
 }
