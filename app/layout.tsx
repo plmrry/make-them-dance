@@ -13,7 +13,7 @@ const dmSans = DM_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'DanceGIF - Turn Photos Into Dancing GIFs',
+  title: 'Dance',
   description: 'Upload a photo of yourself and watch AI transform you into a dancing GIF!',
   generator: 'v0.app',
   icons: {
