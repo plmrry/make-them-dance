@@ -5,30 +5,16 @@ import { Upload, Sparkles, Loader2, Zap, Check, X, Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
+// Only multi-modal models that support image input + image output
 const IMAGE_MODELS = [
-  { 
-    id: 'google/gemini-2.0-flash-exp-image-generation', 
-    name: 'Gemini 2.0 Flash', 
-    speed: 'fast',
-  },
   { 
     id: 'google/gemini-3.1-flash-image-preview', 
     name: 'Gemini 3.1 Flash', 
-    speed: 'slow',
+    speed: 'fast',
   },
   { 
     id: 'google/gemini-3-pro-image', 
     name: 'Gemini 3 Pro', 
-    speed: 'slow',
-  },
-  { 
-    id: 'openai/gpt-image-1', 
-    name: 'GPT Image 1', 
-    speed: 'fast',
-  },
-  { 
-    id: 'openai/gpt-5', 
-    name: 'GPT-5', 
     speed: 'slow',
   },
 ] as const

@@ -54,7 +54,14 @@ export async function POST(req: Request) {
                     },
                     {
                       type: 'text',
-                      text: `Generate a NEW image showing this SAME person in this dance pose: "${poseDescription}". Keep their face, hair, clothing EXACTLY the same. Only change body position. Use a dark background.`,
+                      text: `You are an image editor. Take this photo and TRANSFORM it into a new image where the person is doing this dance pose: "${poseDescription}". 
+
+IMPORTANT: 
+- Generate a completely NEW image with the person in the described pose
+- Keep the same person (face, hair, body type, clothing)
+- Change their body position and pose to match the description
+- Use a plain dark/black background
+- Output the transformed image`,
                     },
                   ],
                 },
