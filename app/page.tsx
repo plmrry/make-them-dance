@@ -1,11 +1,9 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Upload, Sparkles, Download, Loader2, Music, PartyPopper, RotateCcw } from 'lucide-react'
+import { Upload, Sparkles, Loader2, PartyPopper } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-
-type DanceStyle = 'disco' | 'robot' | 'hiphop' | 'silly'
 
 interface ProcessingState {
   status: 'idle' | 'uploading' | 'analyzing' | 'generating' | 'creating-gif' | 'done' | 'error'
@@ -15,7 +13,6 @@ interface ProcessingState {
 
 export default function DanceGIFPage() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
-  const [danceStyle, setDanceStyle] = useState<DanceStyle>('disco')
   const [processing, setProcessing] = useState<ProcessingState>({
     status: 'idle',
     progress: 0,
@@ -128,49 +125,85 @@ export default function DanceGIFPage() {
   const generateDanceGif = async () => {
     if (!uploadedImage) return
 
-    setProcessing({ status: 'uploading', progress: 10, message: 'Preparing your image...' })
+    setProcessing({ status: 'uploading', progress: 5, message: 'Preparing your image...' })
 
     try {
       // Extract base64 data from data URL
       const base64Data = uploadedImage.split(',')[1]
 
-      setProcessing({ status: 'analyzing', progress: 25, message: 'AI is studying your moves...' })
-
-      // Call the API to generate dance frames
+      // Call the API with SSE streaming
       const response = await fetch('/api/generate-dance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           imageBase64: base64Data,
-          danceStyle,
+          danceStyle: 'disco',
         }),
       })
 
-      const data = await response.json()
-
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to generate dance')
+        throw new Error('Failed to start generation')
       }
 
-      setProcessing({ status: 'generating', progress: 60, message: 'Creating dance frames...' })
+      const reader = response.body?.getReader()
+      const decoder = new TextDecoder()
+      
+      if (!reader) {
+        throw new Error('No response stream')
+      }
 
-      // Check if we got frames back
-      if (data.frames && data.frames.length > 0) {
-        setProcessing({ status: 'creating-gif', progress: 80, message: 'Assembling your GIF...' })
-        
-        // Use FFmpeg to create the GIF
-        const gifUrl = await createGifFromFrames(data.frames)
+      let frames: string[] = []
+      let buffer = ''
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+
+        let currentEvent = ''
+        for (const line of lines) {
+          if (line.startsWith('event: ')) {
+            currentEvent = line.slice(7)
+          } else if (line.startsWith('data: ')) {
+            const data = JSON.parse(line.slice(6))
+            
+            if (currentEvent === 'status') {
+              setProcessing({ 
+                status: 'generating', 
+                progress: data.progress, 
+                message: data.message 
+              })
+            } else if (currentEvent === 'frame') {
+              setProcessing({ 
+                status: 'generating', 
+                progress: data.progress || 70, 
+                message: data.message 
+              })
+            } else if (currentEvent === 'complete') {
+              frames = data.frames || []
+            } else if (currentEvent === 'error') {
+              throw new Error(data.message)
+            }
+          }
+        }
+      }
+
+      // Create GIF from frames
+      if (frames.length > 0) {
+        setProcessing({ status: 'creating-gif', progress: 90, message: 'Assembling your GIF...' })
+        const gifUrl = await createGifFromFrames(frames)
         setGeneratedGif(gifUrl)
         setProcessing({ status: 'done', progress: 100, message: 'Your dance is ready!' })
       } else {
-        // Demo mode - create a simple animation from the original image
-        setProcessing({ status: 'creating-gif', progress: 80, message: 'Creating demo animation...' })
-        
-        // Create demo frames by applying transformations to the original
+        // Demo mode
+        setProcessing({ status: 'creating-gif', progress: 90, message: 'Creating demo animation...' })
         const demoFrames = await createDemoFrames(uploadedImage)
         const gifUrl = await createGifFromFrames(demoFrames)
         setGeneratedGif(gifUrl)
-        setProcessing({ status: 'done', progress: 100, message: 'Demo dance ready! (AI frames unavailable)' })
+        setProcessing({ status: 'done', progress: 100, message: 'Demo dance ready!' })
       }
 
     } catch (error) {
@@ -232,59 +265,19 @@ export default function DanceGIFPage() {
     return frames
   }
 
-  const downloadGif = () => {
-    if (!generatedGif) return
-    
-    const link = document.createElement('a')
-    link.href = generatedGif
-    link.download = `dance-${danceStyle}-${Date.now()}.gif`
-    link.click()
-  }
 
-  const reset = () => {
-    setUploadedImage(null)
-    setGeneratedGif(null)
-    setProcessing({ status: 'idle', progress: 0, message: '' })
-  }
-
-  const styleOptions: { value: DanceStyle; label: string; emoji: string }[] = [
-    { value: 'disco', label: 'Disco', emoji: '🕺' },
-    { value: 'robot', label: 'Robot', emoji: '🤖' },
-    { value: 'hiphop', label: 'Hip Hop', emoji: '🎤' },
-    { value: 'silly', label: 'Silly', emoji: '🤪' },
-  ]
 
   return (
     <main className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-              <Music className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="font-bold text-xl tracking-tight">DanceGIF</span>
-          </div>
-          {uploadedImage && (
-            <Button variant="ghost" size="sm" onClick={reset}>
-              <RotateCcw className="w-4 h-4 mr-2" />
-              Start Over
-            </Button>
-          )}
-        </div>
-      </header>
+
 
       <div className="max-w-4xl mx-auto px-4 py-8 md:py-12">
         {/* Hero Section */}
         {!uploadedImage && (
           <div className="text-center mb-8">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4 text-balance">
-              Turn Your Photos Into{' '}
-              <span className="text-primary">Dancing GIFs</span>
+            <h1 className="text-4xl md:text-6xl font-bold mb-4 text-balance text-foreground">
+              make them dance
             </h1>
-            <p className="text-muted-foreground text-lg max-w-lg mx-auto text-pretty">
-              Upload a photo and let AI transform you into a groovy dancing animation!
-            </p>
           </div>
         )}
 
@@ -337,27 +330,6 @@ export default function DanceGIFPage() {
               </div>
             </Card>
 
-            {/* Dance Style Selection */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-muted-foreground">Choose your dance style</label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {styleOptions.map((style) => (
-                  <button
-                    key={style.value}
-                    onClick={() => setDanceStyle(style.value)}
-                    className={`p-4 rounded-xl border-2 transition-all text-center ${
-                      danceStyle === style.value
-                        ? 'border-primary bg-primary/10 scale-[1.02]'
-                        : 'border-border hover:border-primary/50 hover:bg-muted/50'
-                    }`}
-                  >
-                    <span className="text-2xl mb-1 block">{style.emoji}</span>
-                    <span className="font-medium text-sm">{style.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {/* Generate Button */}
             <Button
               size="lg"
@@ -383,17 +355,25 @@ export default function DanceGIFPage() {
               )}
             </Button>
 
-            {/* Progress Bar */}
+            {/* Progress Display */}
             {processing.status !== 'idle' && processing.status !== 'error' && processing.status !== 'done' && (
-              <div className="space-y-2">
-                <div className="h-2 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary transition-all duration-500 rounded-full"
-                    style={{ width: `${processing.progress}%` }}
-                  />
+              <Card className="p-6 space-y-4">
+                <div className="space-y-2">
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-foreground transition-all duration-300 rounded-full"
+                      style={{ width: `${processing.progress}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>Progress</span>
+                    <span>{processing.progress}%</span>
+                  </div>
                 </div>
-                <p className="text-sm text-center text-muted-foreground">{processing.message}</p>
-              </div>
+                <div className="font-mono text-sm text-foreground bg-muted/50 rounded-lg p-4 min-h-[60px]">
+                  {processing.message}
+                </div>
+              </Card>
             )}
 
             {/* Error State */}
@@ -427,40 +407,11 @@ export default function DanceGIFPage() {
               </div>
             </Card>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button size="lg" className="flex-1 py-6" onClick={downloadGif}>
-                <Download className="w-5 h-5 mr-2" />
-                Download GIF
-              </Button>
-              <Button size="lg" variant="outline" className="flex-1 py-6" onClick={reset}>
-                <RotateCcw className="w-5 h-5 mr-2" />
-                Create Another
-              </Button>
-            </div>
+
           </div>
         )}
 
-        {/* Feature Pills */}
-        {!uploadedImage && (
-          <div className="flex flex-wrap justify-center gap-3 mt-12">
-            {['AI-Powered', 'Works Offline', 'Free to Use', 'No Sign-up'].map((feature) => (
-              <span
-                key={feature}
-                className="px-4 py-2 bg-muted rounded-full text-sm font-medium text-muted-foreground"
-              >
-                {feature}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
-
-      {/* Footer */}
-      <footer className="border-t border-border/50 mt-auto">
-        <div className="max-w-4xl mx-auto px-4 py-6 text-center text-sm text-muted-foreground">
-          Built with AI SDK, FFmpeg WASM, and lots of groove
-        </div>
-      </footer>
     </main>
   )
 }
