@@ -208,6 +208,11 @@ export default function DanceGIFPage() {
               })
             } else if (currentEvent === 'frame') {
               // Update frames array incrementally
+              console.log(`[v0] ${modelId} received frame event:`, { 
+                hasFrame: !!data.frame, 
+                frameLength: data.frame?.length,
+                index: data.index 
+              })
               if (data.frame) {
                 frames = [...frames, data.frame]
                 updateModelState(modelId, { 
@@ -217,6 +222,10 @@ export default function DanceGIFPage() {
                 })
               }
             } else if (currentEvent === 'complete') {
+              console.log(`[v0] ${modelId} complete event:`, { 
+                framesInData: data.frames?.length,
+                framesCollected: frames.length 
+              })
               frames = data.frames || frames
             } else if (currentEvent === 'error') {
               throw new Error(data.message)
