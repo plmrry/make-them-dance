@@ -1,123 +1,116 @@
 import { generateText } from 'ai'
 
 export async function POST(req: Request) {
-  const { imageBase64, model } = await req.json()
+  console.log('[v0] generate-dance API called')
+  
+  const { imageBase64, danceStyle } = await req.json()
+  console.log('[v0] Received danceStyle:', danceStyle)
+  console.log('[v0] Image base64 length:', imageBase64?.length || 0)
 
   if (!imageBase64) {
+    console.log('[v0] Error: No image provided')
     return Response.json({ error: 'No image provided' }, { status: 400 })
   }
 
-  const selectedModel = model || 'google/gemini-2.0-flash-exp-image-generation'
-  console.log('[v0] Using model:', selectedModel)
+  const dancePrompts = {
+    disco: [
+      "person doing a disco point pose with right arm extended up",
+      "person with both arms pointing diagonally in disco stance",
+      "person in disco pose with one knee bent, arms crossed",
+      "person pointing to the sky, leaning back in disco style",
+    ],
+    robot: [
+      "person in robot dance pose, arms bent at 90 degrees",
+      "person doing mechanical robot move, one arm extended stiff",
+      "person in robot stance, angular arm positions",
+      "person doing robot isolation with stiff body",
+    ],
+    hiphop: [
+      "person in hip hop stance with knees bent, leaning",
+      "person doing hip hop freeze pose, low stance",
+      "person in b-boy stance with arms balanced",
+      "person hitting hip hop pose with wide stance",
+    ],
+    silly: [
+      "person doing silly walk with knees high",
+      "person in funny pose with arms flailing",
+      "person in ridiculous contorted dance pose",
+      "person doing exaggerated goofy dance move",
+    ],
+  }
 
-  // 5 distinct disco poses with EXAGGERATED arm and leg movements
-  const poses = [
-    "RIGHT ARM stretched ALL THE WAY UP to the sky pointing at ceiling, LEFT LEG kicked out to the side, dramatic disco pose",
-    "BOTH ARMS flung wide open horizontally like a T-pose, LEGS spread far apart in wide stance, energetic",
-    "LEFT ARM raised HIGH above head, RIGHT ARM reaching down to touch RIGHT ANKLE, deep side lunge with bent knee",
-    "BOTH ARMS crossed then THROWN outward explosively, JUMPING with BOTH LEGS off the ground, mid-air pose",
-    "SQUATTING LOW with knees deeply bent, BOTH ARMS pumping down toward the floor, getting low disco move",
-  ]
+  const style = (danceStyle as keyof typeof dancePrompts) || 'disco'
+  const poses = dancePrompts[style]
+  console.log('[v0] Using dance style:', style)
+  console.log('[v0] Number of poses:', poses.length)
 
-  const encoder = new TextEncoder()
-  
-  const stream = new ReadableStream({
-    async start(controller) {
-      const send = (event: string, data: unknown) => {
-        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
-      }
-
+  try {
+    // Generate dance frame images using Gemini's multimodal image generation
+    const frames: string[] = []
+    
+    for (let i = 0; i < poses.length; i++) {
+      console.log(`[v0] Generating frame ${i + 1}/${poses.length}: ${poses[i]}`)
+      
       try {
-        send('status', { message: 'Starting...', progress: 5 })
-        
-        const frames: string[] = []
-        
-        for (let i = 0; i < poses.length; i++) {
-          const poseDescription = poses[i]
-          send('status', { 
-            message: `Frame ${i + 1}/${poses.length}: ${poseDescription}`,
-            progress: 10 + Math.floor((i / poses.length) * 80)
-          })
-          
-          console.log(`[v0] ${selectedModel} - Generating frame ${i + 1}`)
-          
-          try {
-            const frameResult = await generateText({
-              model: selectedModel,
-              messages: [
+        const frameResult = await generateText({
+          model: 'google/gemini-3.1-flash-image-preview',
+          messages: [
+            {
+              role: 'user',
+              content: [
                 {
-                  role: 'user',
-                  content: [
-                    {
-                      type: 'image',
-                      image: `data:image/jpeg;base64,${imageBase64}`,
-                    },
-                    {
-                      type: 'text',
-                      text: `You are an image editor. Take this photo and TRANSFORM it into a new image where the person is doing this dance pose: "${poseDescription}". 
-
-IMPORTANT: 
-- Generate a completely NEW image with the person in the described pose
-- Keep the same person (face, hair, body type, clothing)
-- Change their body position and pose to match the description
-- Use a plain dark/black background
-- Output the transformed image`,
-                    },
-                  ],
+                  type: 'image',
+                  image: `data:image/jpeg;base64,${imageBase64}`,
+                },
+                {
+                  type: 'text',
+                  text: `Look at this person in the image. Generate a new image showing this same person in this dance pose: "${poses[i]}". 
+Keep the person's face, clothing, and appearance exactly the same. Only change their body position to match the dance pose.
+Use a simple dark background. Make the pose energetic and fun!`,
                 },
               ],
-            })
+            },
+          ],
+        })
 
-            console.log(`[v0] ${selectedModel} - Frame ${i + 1} files:`, frameResult.files?.length)
+        console.log(`[v0] Frame ${i + 1} result - text length:`, frameResult.text?.length || 0)
+        console.log(`[v0] Frame ${i + 1} result - files:`, frameResult.files?.length || 0)
+        console.log(`[v0] Frame ${i + 1} result - finishReason:`, frameResult.finishReason)
 
-            if (frameResult.files && frameResult.files.length > 0) {
-              for (const file of frameResult.files) {
-                if (file.mediaType?.startsWith('image/') && file.base64) {
-                  frames.push(file.base64)
-                  send('frame', { 
-                    index: i, 
-                    total: poses.length,
-                    frame: file.base64,
-                    message: `Frame ${i + 1} done`,
-                    progress: 10 + Math.floor(((i + 1) / poses.length) * 80)
-                  })
-                  break
-                }
-              }
+        // Extract generated image from files array
+        if (frameResult.files && frameResult.files.length > 0) {
+          for (const file of frameResult.files) {
+            console.log(`[v0] Frame ${i + 1} file - mediaType:`, file.mediaType)
+            if (file.mediaType?.startsWith('image/') && file.base64) {
+              console.log(`[v0] Frame ${i + 1} - Found image, base64 length:`, file.base64.length)
+              frames.push(file.base64)
+              break
             }
-          } catch (frameError) {
-            console.error(`[v0] ${selectedModel} - Frame ${i + 1} error:`, frameError)
-            send('status', { 
-              message: `Frame ${i + 1} failed`,
-              progress: 10 + Math.floor((i / poses.length) * 80)
-            })
           }
+        } else {
+          console.log(`[v0] Frame ${i + 1} - No files in response`)
         }
-
-        console.log(`[v0] ${selectedModel} - Done. Frames: ${frames.length}`)
-
-        send('complete', { 
-          frames,
-          frameCount: frames.length,
-          message: frames.length > 0 ? `${frames.length} frames` : 'No frames',
-        })
-
-        controller.close()
-      } catch (error) {
-        console.error(`[v0] ${selectedModel} - Error:`, error)
-        send('error', { 
-          message: error instanceof Error ? error.message : 'Failed'
-        })
-        controller.close()
+      } catch (frameError) {
+        console.error(`[v0] Error generating frame ${i + 1}:`, frameError)
       }
     }
-  })
 
-  return new Response(stream, {
-    headers: {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
-    },
-  })
+    console.log('[v0] Total frames generated:', frames.length)
+
+    // Return frames (client will handle the case with no frames)
+    return Response.json({ 
+      frames,
+      poses,
+      message: frames.length > 0 
+        ? `Generated ${frames.length} dance frames!` 
+        : 'Image generation not available. Using demo mode!',
+    })
+
+  } catch (error) {
+    console.error('[v0] Error in generate-dance:', error)
+    return Response.json({ 
+      error: 'Failed to generate dance frames',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 500 })
+  }
 }
