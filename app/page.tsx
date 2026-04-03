@@ -14,17 +14,17 @@ const IMAGE_MODELS = [
   { 
     id: 'google/gemini-3.1-flash-image-preview', 
     name: 'Gemini 3.1 Flash', 
-    speed: 'fast',
+    speed: 'slow',
   },
   { 
     id: 'google/gemini-3-pro-image', 
     name: 'Gemini 3 Pro', 
-    speed: 'medium',
+    speed: 'slow',
   },
   { 
     id: 'openai/gpt-image-1', 
     name: 'GPT Image 1', 
-    speed: 'slow',
+    speed: 'fast',
   },
   { 
     id: 'openai/gpt-5', 
@@ -429,9 +429,7 @@ export default function DanceGIFPage() {
                         <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
                           model.speed === 'fast' 
                             ? 'bg-green-500/20 text-green-400' 
-                            : model.speed === 'medium'
-                            ? 'bg-yellow-500/20 text-yellow-400'
-                            : 'bg-red-500/20 text-red-400'
+                            : 'bg-muted text-muted-foreground'
                         }`}>
                           <Zap className="w-3 h-3" />
                           {model.speed}
