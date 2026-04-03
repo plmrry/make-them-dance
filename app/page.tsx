@@ -225,6 +225,10 @@ export default function DanceGIFPage() {
               })
             } else if (currentEvent === 'complete') {
               frames = data.frames || []
+              console.log(`[v0] ${modelId} complete - received ${frames.length} frames`)
+              if (frames.length > 0) {
+                console.log(`[v0] ${modelId} first frame length: ${frames[0]?.length}`)
+              }
             } else if (currentEvent === 'error') {
               throw new Error(data.message)
             }
@@ -233,12 +237,15 @@ export default function DanceGIFPage() {
       }
 
       // Create GIF from frames
+      console.log(`[v0] ${modelId} - frames.length after stream: ${frames.length}`)
       if (frames.length > 0) {
+        console.log(`[v0] ${modelId} - using AI frames`)
         updateModelState(modelId, { status: 'creating-gif', progress: 90, message: 'Creating GIF...' })
         const gifUrl = await createGifFromFrames(frames, modelId)
         updateModelState(modelId, { status: 'done', progress: 100, message: 'Done!', gif: gifUrl, frames })
       } else {
         // Demo mode for this model
+        console.log(`[v0] ${modelId} - falling back to demo mode`)
         updateModelState(modelId, { status: 'creating-gif', progress: 90, message: 'Demo mode...' })
         const demoFrames = await createDemoFrames(uploadedImage!)
         const gifUrl = await createGifFromFrames(demoFrames, modelId)
