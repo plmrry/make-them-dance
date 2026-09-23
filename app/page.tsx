@@ -1,39 +1,42 @@
 'use client'
 
 import { useState, useCallback, useRef, useTransition } from 'react'
-import { Upload, Sparkles, Loader2, PartyPopper, Zap, Gem, RotateCcw, Download } from 'lucide-react'
+import { Upload, Sparkles, Loader2, Zap, Gem, RotateCcw, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { generateDanceFrames, type DanceSpeed } from './actions'
-import { prepareImage, framesToGifUrl } from './media'
+import { prepareImage, framesToVideoUrl, type VideoFormat } from './media'
 
 type PathwayStatus = 'idle' | 'generating' | 'assembling' | 'done' | 'error'
 
 interface Pathway {
   status: PathwayStatus
-  gifUrl: string | null
+  videoUrl: string | null
+  mimeType: string
   message: string
 }
 
 const PATHWAY_META: Record<
   DanceSpeed,
-  { label: string; sub: string; icon: typeof Zap; accent: string }
+  { label: string; sub: string; format: VideoFormat; icon: typeof Zap; accent: string }
 > = {
   fast: {
     label: 'Fast',
     sub: 'Gemini Flash Lite',
+    format: 'webm',
     icon: Zap,
     accent: 'text-chart-1',
   },
   slow: {
     label: 'Premium',
     sub: 'Gemini 3 Pro',
+    format: 'mp4',
     icon: Gem,
     accent: 'text-chart-4',
   },
 }
 
-const IDLE_PATHWAY: Pathway = { status: 'idle', gifUrl: null, message: '' }
+const IDLE_PATHWAY: Pathway = { status: 'idle', videoUrl: null, mimeType: '', message: '' }
 
 export default function DanceGIFPage() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
@@ -73,7 +76,7 @@ export default function DanceGIFPage() {
   }
 
   const runPathway = async (speed: DanceSpeed, imageBase64: string) => {
-    setPathway(speed, { status: 'generating', gifUrl: null, message: 'Generating dance frames...' })
+    setPathway(speed, { status: 'generating', videoUrl: null, message: 'Generating dance frames...' })
     try {
       const result = await generateDanceFrames(imageBase64, speed)
 
@@ -82,9 +85,10 @@ export default function DanceGIFPage() {
         return
       }
 
-      setPathway(speed, { status: 'assembling', message: 'Assembling GIF...' })
-      const gifUrl = await framesToGifUrl(result.frames)
-      setPathway(speed, { status: 'done', gifUrl, message: 'Ready!' })
+      const format = PATHWAY_META[speed].format
+      setPathway(speed, { status: 'assembling', message: `Assembling ${format.toUpperCase()} video...` })
+      const { url, mimeType } = await framesToVideoUrl(result.frames, format)
+      setPathway(speed, { status: 'done', videoUrl: url, mimeType, message: 'Ready!' })
     } catch (error) {
       setPathway(speed, {
         status: 'error',
@@ -112,7 +116,7 @@ export default function DanceGIFPage() {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
-  const hasResults = pathways.fast.gifUrl !== null || pathways.slow.gifUrl !== null
+  const hasResults = pathways.fast.videoUrl !== null || pathways.slow.videoUrl !== null
 
   return (
     <main className="min-h-screen bg-background">
@@ -122,7 +126,7 @@ export default function DanceGIFPage() {
             make them dance
           </h1>
           <p className="text-muted-foreground text-pretty">
-            Upload a photo and compare two AI dance generators side by side.
+            Upload a photo and get two looping dance videos — a fast WebM and a premium MP4.
           </p>
         </div>
 
@@ -246,22 +250,28 @@ function PathwayCard({ speed, pathway }: { speed: DanceSpeed; pathway: Pathway }
             <p className="text-xs text-muted-foreground">{meta.sub}</p>
           </div>
         </div>
-        {pathway.status === 'done' && <PartyPopper className="w-4 h-4 text-primary" />}
+        <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-1 rounded-md bg-muted text-muted-foreground">
+          {meta.format}
+        </span>
       </div>
 
       <div className="aspect-square relative bg-muted">
-        {pathway.status === 'done' && pathway.gifUrl && (
+        {pathway.status === 'done' && pathway.videoUrl && (
           <>
-            <img
-              src={pathway.gifUrl || '/placeholder.svg'}
-              alt={`${meta.label} dancing GIF`}
+            <video
+              src={pathway.videoUrl}
               className="w-full h-full object-contain"
+              autoPlay
+              loop
+              muted
+              playsInline
+              aria-label={`${meta.label} looping dance video`}
             />
             <a
-              href={pathway.gifUrl}
-              download={`dance-${speed}.gif`}
+              href={pathway.videoUrl}
+              download={`dance-${speed}.${meta.format}`}
               className="absolute bottom-2 right-2 inline-flex items-center justify-center w-11 h-11 rounded-full bg-background/80 backdrop-blur-sm text-foreground shadow-sm"
-              aria-label={`Download ${meta.label} GIF`}
+              aria-label={`Download ${meta.label} ${meta.format.toUpperCase()} video`}
             >
               <Download className="w-5 h-5" />
             </a>
