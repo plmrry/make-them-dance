@@ -45,55 +45,52 @@ export async function POST(req: Request) {
   console.log('[v0] Number of poses:', poses.length)
 
   try {
-    // Generate dance frame images using Gemini's multimodal image generation
-    const frames: string[] = []
-    
-    for (let i = 0; i < poses.length; i++) {
-      console.log(`[v0] Generating frame ${i + 1}/${poses.length}: ${poses[i]}`)
-      
-      try {
-        const frameResult = await generateText({
-          model: 'google/gemini-3.1-flash-image-preview',
-          messages: [
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'image',
-                  image: `data:image/jpeg;base64,${imageBase64}`,
-                },
-                {
-                  type: 'text',
-                  text: `Look at this person in the image. Generate a new image showing this same person in this dance pose: "${poses[i]}". 
+    // Generate all dance frames in parallel to keep total latency low and
+    // avoid serverless timeouts from four sequential image generations.
+    const results = await Promise.all(
+      poses.map(async (pose, i) => {
+        console.log(`[v0] Generating frame ${i + 1}/${poses.length}: ${pose}`)
+
+        try {
+          const frameResult = await generateText({
+            model: 'google/gemini-3.1-flash-image',
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  {
+                    type: 'image',
+                    image: `data:image/jpeg;base64,${imageBase64}`,
+                  },
+                  {
+                    type: 'text',
+                    text: `Look at this person in the image. Generate a new image showing this same person in this dance pose: "${pose}". 
 Keep the person's face, clothing, and appearance exactly the same. Only change their body position to match the dance pose.
 Use a simple dark background. Make the pose energetic and fun!`,
-                },
-              ],
-            },
-          ],
-        })
+                  },
+                ],
+              },
+            ],
+          })
 
-        console.log(`[v0] Frame ${i + 1} result - text length:`, frameResult.text?.length || 0)
-        console.log(`[v0] Frame ${i + 1} result - files:`, frameResult.files?.length || 0)
-        console.log(`[v0] Frame ${i + 1} result - finishReason:`, frameResult.finishReason)
+          console.log(`[v0] Frame ${i + 1} result - files:`, frameResult.files?.length || 0, 'finishReason:', frameResult.finishReason)
 
-        // Extract generated image from files array
-        if (frameResult.files && frameResult.files.length > 0) {
-          for (const file of frameResult.files) {
-            console.log(`[v0] Frame ${i + 1} file - mediaType:`, file.mediaType)
+          for (const file of frameResult.files ?? []) {
             if (file.mediaType?.startsWith('image/') && file.base64) {
-              console.log(`[v0] Frame ${i + 1} - Found image, base64 length:`, file.base64.length)
-              frames.push(file.base64)
-              break
+              console.log(`[v0] Frame ${i + 1} - image ok, base64 length:`, file.base64.length)
+              return file.base64
             }
           }
-        } else {
-          console.log(`[v0] Frame ${i + 1} - No files in response`)
+          console.log(`[v0] Frame ${i + 1} - no image in response`)
+          return null
+        } catch (frameError) {
+          console.error(`[v0] Error generating frame ${i + 1}:`, frameError)
+          return null
         }
-      } catch (frameError) {
-        console.error(`[v0] Error generating frame ${i + 1}:`, frameError)
-      }
-    }
+      })
+    )
+
+    const frames = results.filter((f): f is string => f !== null)
 
     console.log('[v0] Total frames generated:', frames.length)
 
