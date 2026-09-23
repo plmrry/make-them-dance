@@ -83,6 +83,31 @@ export default function DanceGIFPage() {
     setIsDragging(false)
   }, [])
 
+  const normalizeFrameToPng = (imageSrc: string): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => {
+        const size = 400
+        const canvas = document.createElement('canvas')
+        canvas.width = size
+        canvas.height = size
+        const ctx = canvas.getContext('2d')!
+        ctx.fillStyle = '#141414'
+        ctx.fillRect(0, 0, size, size)
+
+        const scale = Math.min(size / img.width, size / img.height)
+        const w = img.width * scale
+        const h = img.height * scale
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
+
+        resolve(canvas.toDataURL('image/png'))
+      }
+      img.onerror = () => reject(new Error('Failed to decode dance frame'))
+      img.src = imageSrc
+    })
+  }
+
   const createGifFromFrames = async (frames: string[]): Promise<string> => {
     if (!ffmpegRef.current || !ffmpegLoaded) {
       throw new Error('FFmpeg not loaded')
@@ -91,13 +116,17 @@ export default function DanceGIFPage() {
     const ffmpeg = ffmpegRef.current
     const { fetchFile } = await import('@ffmpeg/util')
 
-    // Write each frame to FFmpeg's virtual filesystem
+    // Frames from the AI can be JPEG and may vary in size. Re-encode each one
+    // through a canvas so every file is a real, equally sized PNG that matches
+    // its .png filename — otherwise FFmpeg's image2 demuxer rejects the bytes.
     for (let i = 0; i < frames.length; i++) {
-      const frameData = frames[i].startsWith('data:') 
-        ? frames[i] 
+      const frameData = frames[i].startsWith('data:')
+        ? frames[i]
         : `data:image/png;base64,${frames[i]}`
-      
-      await ffmpeg.writeFile(`frame${i.toString().padStart(3, '0')}.png`, await fetchFile(frameData))
+
+      const pngDataUrl = await normalizeFrameToPng(frameData)
+
+      await ffmpeg.writeFile(`frame${i.toString().padStart(3, '0')}.png`, await fetchFile(pngDataUrl))
     }
 
     // Create GIF with looping animation
