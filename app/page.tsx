@@ -260,6 +260,11 @@ export default function DanceGIFPage() {
 
 
 
+  const isGenerating =
+    processing.status !== 'idle' &&
+    processing.status !== 'error' &&
+    processing.status !== 'done'
+
   return (
     <main className="min-h-screen bg-background">
 
@@ -320,6 +325,19 @@ export default function DanceGIFPage() {
                   alt="Uploaded"
                   className="w-full h-full object-contain"
                 />
+                {isGenerating && (
+                  <div
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-background/80 backdrop-blur-sm"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                    <p className="text-sm font-medium text-foreground px-6 text-center text-balance">
+                      {processing.message}
+                    </p>
+                    <span className="sr-only">Generating your dancing GIF</span>
+                  </div>
+                )}
               </div>
             </Card>
 
