@@ -1,4 +1,13 @@
-import { GIFEncoder, quantize, applyPalette } from 'gifenc'
+import {
+  Output,
+  Mp4OutputFormat,
+  WebMOutputFormat,
+  BufferTarget,
+  CanvasSource,
+  QUALITY_HIGH,
+} from 'mediabunny'
+
+export type VideoFormat = 'mp4' | 'webm'
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -25,17 +34,35 @@ export async function prepareImage(dataUrl: string, maxDim = 768): Promise<strin
   return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
 }
 
-export async function framesToGifUrl(
+export function videoEncodingSupported(): boolean {
+  return typeof window !== 'undefined' && typeof window.VideoEncoder !== 'undefined'
+}
+
+export async function framesToVideoUrl(
   frames: string[],
+  format: VideoFormat,
   size = 400,
-  delay = 220,
-): Promise<string> {
-  const gif = GIFEncoder()
+  frameDuration = 0.32,
+): Promise<{ url: string; mimeType: string }> {
+  if (!videoEncodingSupported()) {
+    throw new Error('This browser does not support video encoding (WebCodecs).')
+  }
+
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
   const ctx = canvas.getContext('2d')!
 
+  const codec = format === 'mp4' ? 'avc' : 'vp9'
+  const mimeType = format === 'mp4' ? 'video/mp4' : 'video/webm'
+  const outputFormat = format === 'mp4' ? new Mp4OutputFormat() : new WebMOutputFormat()
+
+  const output = new Output({ format: outputFormat, target: new BufferTarget() })
+  const source = new CanvasSource(canvas, { codec, quality: QUALITY_HIGH })
+  output.addVideoTrack(source)
+  await output.start()
+
+  let timestamp = 0
   for (const src of frames) {
     const img = await loadImage(src)
     ctx.fillStyle = '#141414'
@@ -46,13 +73,11 @@ export async function framesToGifUrl(
     const h = img.height * scale
     ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
 
-    const { data } = ctx.getImageData(0, 0, size, size)
-    const palette = quantize(data, 256)
-    const index = applyPalette(data, palette)
-    gif.writeFrame(index, size, size, { palette, delay })
+    await source.add(timestamp, frameDuration)
+    timestamp += frameDuration
   }
 
-  gif.finish()
-  const blob = new Blob([gif.bytesView()], { type: 'image/gif' })
-  return URL.createObjectURL(blob)
+  await output.finalize()
+  const blob = new Blob([output.target.buffer!], { type: mimeType })
+  return { url: URL.createObjectURL(blob), mimeType }
 }
