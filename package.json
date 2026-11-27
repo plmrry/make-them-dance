@@ -69,6 +69,26 @@
     "turbo": "latest",
     "typescript": "latest"
   },
+  "devEngines": {
+    "cpu": {
+      "name": "arm64"
+    },
+    "os": {
+      "name": "darwin",
+      "version": "27.2.1",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.23.0",
+      "onFail": "error"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26.12.1",
+      "onFail": "error"
+    }
+  },
   "engines": {
     "node": "26.x"
   },
