@@ -14,6 +14,8 @@ export const moves = {
   shuffle: ['swivel both heels out with bent knees', 'slide the left foot back as the right knee lifts', 'switch feet and pump the opposite elbow', 'tap the toe forward and open the shoulders'],
   swing: ['rock back on one heel with arms low', 'rebound onto the front foot with elbows wide', 'kick left across the body', 'draw the foot in and sweep both hands right'],
   house: ['sink the chest and bend both knees', 'roll the chest up while stepping left', 'cross the right foot behind and reach forward', 'uncross with a light hop and open both arms'],
+  spin: ['pivot on one foot to face right in profile, arms rounding inward', 'continue the spin until the back faces the camera', 'keep rotating in the same direction to face left in profile', 'complete the full turn facing front and open both arms to stop'],
+  splits: ['step into a wide stance and bend the knees', 'slide both heels outward, lowering the hips with hands braced on the floor', 'hold a full side split with both legs straight to either side and torso upright', 'press the hands down and draw both feet inward to a low crouch'],
   twirl: ['wind both arms across the waist', 'pivot a quarter turn and lift one arm', 'unwind to face front with arms outstretched', 'settle into a side lunge and lower the arms'],
 } as const
 
