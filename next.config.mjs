@@ -11,7 +11,7 @@ const ContentSecurityPolicy = [
   "worker-src 'self' blob:",
   "base-uri 'self'",
   "form-action 'self'",
-].join('; ')
+].join("; ");
 
 const nextConfig = {
   cacheComponents: true,
@@ -24,22 +24,25 @@ const nextConfig = {
   },
   experimental: {
     serverActions: {
-      bodySizeLimit: '8mb',
+      bodySizeLimit: "8mb",
     },
   },
   async headers() {
     return [
       {
-        source: '/(.*)',
+        source: "/(.*)",
         headers: [
-          { key: 'Content-Security-Policy', value: ContentSecurityPolicy },
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: "Content-Security-Policy", value: ContentSecurityPolicy },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
         ],
       },
-    ]
+    ];
   },
-}
+};
 
-export default nextConfig
+export default nextConfig;

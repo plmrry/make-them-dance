@@ -1,11 +1,14 @@
 import { createGateway, generateText } from "ai";
+import * as d3 from "d3";
 import sharp from "sharp";
 
-const usGateway = createGateway({ baseURL: "https://us.ai-gateway.vercel.sh/v4/ai" });
+const usGateway = createGateway({
+  baseURL: "https://us.ai-gateway.vercel.sh/v4/ai",
+});
 
 export const models = {
   fast: "google/gemini-3.1-flash-lite-image",
-  slow: "google/gemini-nano-banana-2.1",
+  slow: "google/gemini-3-pro-image",
 } as const;
 export type DanceSpeed = keyof typeof models;
 
@@ -74,25 +77,31 @@ export const moves = {
 
 type DanceStyle = keyof typeof moves;
 
-export function planDance(style?: DanceStyle) {
-  const remaining = (Object.keys(moves) as DanceStyle[]).filter((key) => key !== style);
-  const phrases: DanceStyle[] = style ? [style] : [];
-  while (phrases.length < 4) {
-    phrases.push(...remaining.splice(Math.floor(Math.random() * remaining.length), 1));
-  }
-  return phrases.flatMap((phrase) => [...moves[phrase]]);
+export function planDance() {
+  const allMoves = Object.keys(moves) as DanceStyle[];
+  return d3.shuffler(d3.randomLcg())(allMoves);
 }
 
 export function danceErrorMessage(error: unknown) {
-  return error instanceof Error && error.message.includes("pinned inference regions")
+  return error instanceof Error &&
+    error.message.includes("pinned inference regions")
     ? "No US inference route is available for this model. The request was not routed to another region."
     : "Could not render this dance. Try again or choose another reference photo.";
 }
 
-export async function renderDance(base64: string, speed: DanceSpeed, poses = planDance()) {
+export async function renderDance(
+  base64: string,
+  speed: DanceSpeed,
+  poses = planDance(),
+) {
   const original = await sharp(Buffer.from(base64, "base64"))
     .rotate()
-    .resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true })
+    .resize({
+      width: 1280,
+      height: 1280,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
     .jpeg({ quality: 92 })
     .toBuffer();
   const { data, info } = await sharp(original)
@@ -100,7 +109,10 @@ export async function renderDance(base64: string, speed: DanceSpeed, poses = pla
     .jpeg()
     .toBuffer({ resolveWithObject: true });
   const side = 4;
-  const positions = poses.map((_, index) => [index % side, Math.floor(index / side)]);
+  const positions = poses.map((_, index) => [
+    index % side,
+    Math.floor(index / side),
+  ]);
   const template = await sharp({
     create: {
       width: info.width * side,
@@ -110,7 +122,11 @@ export async function renderDance(base64: string, speed: DanceSpeed, poses = pla
     },
   })
     .composite(
-      positions.map(([x, y]) => ({ input: data, left: x * info.width, top: y * info.height })),
+      positions.map(([x, y]) => ({
+        input: data,
+        left: x * info.width,
+        top: y * info.height,
+      })),
     )
     .jpeg({ quality: 92 })
     .toBuffer();
@@ -119,7 +135,9 @@ export async function renderDance(base64: string, speed: DanceSpeed, poses = pla
   const sheet = (
     await generateText({
       model: usGateway(model),
-      providerOptions: { gateway: { inferenceRegion: { scope: "zone", geoRegion: "us" } } },
+      providerOptions: {
+        gateway: { inferenceRegion: { scope: "zone", geoRegion: "us" } },
+      },
       messages: [
         {
           role: "user",
@@ -139,7 +157,12 @@ export async function renderDance(base64: string, speed: DanceSpeed, poses = pla
   return Promise.all(
     positions.map(async ([x, y]) => {
       const tile = await sharp(sheet)
-        .extract({ left: x * tileWidth, top: y * tileHeight, width: tileWidth, height: tileHeight })
+        .extract({
+          left: x * tileWidth,
+          top: y * tileHeight,
+          width: tileWidth,
+          height: tileHeight,
+        })
         .jpeg({ quality: 90 })
         .toBuffer();
       return tile.toString("base64");
