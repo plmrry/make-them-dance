@@ -5,6 +5,7 @@ import { Upload, Sparkles, Loader2, Zap, Gem, RotateCcw, Download } from 'lucide
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { generateDanceFrames, type DanceSpeed } from './actions'
+import { TestPhoto } from './test-photo'
 import { prepareImage, framesToVideoUrl, type VideoFormat } from './media'
 
 type PathwayStatus = 'idle' | 'generating' | 'assembling' | 'done' | 'error'
@@ -22,7 +23,7 @@ const PATHWAY_META: Record<
 > = {
   fast: {
     label: 'Fast',
-    sub: 'Gemini Flash Lite',
+    sub: 'Nano Banana 2.1',
     format: 'webm',
     icon: Zap,
     accent: 'text-chart-1',
@@ -146,6 +147,15 @@ export default function DanceGIFPage() {
               e.preventDefault()
               setIsDragging(false)
             }}
+            role="button"
+            tabIndex={0}
+            aria-label="Choose a reference photo"
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                fileInputRef.current?.click()
+              }
+            }}
             onClick={() => fileInputRef.current?.click()}
           >
             <div className="p-12 md:p-16 flex flex-col items-center justify-center text-center">
@@ -176,6 +186,8 @@ export default function DanceGIFPage() {
           </Card>
         )}
 
+        {!uploadedImage && <TestPhoto onSelect={setUploadedImage} />}
+
         {uploadedImage && (
           <div className="space-y-6">
             {!hasResults && !isPending && (
@@ -183,14 +195,14 @@ export default function DanceGIFPage() {
                 <div className="aspect-square max-w-sm mx-auto relative bg-muted">
                   <img
                     src={uploadedImage || '/placeholder.svg'}
-                    alt="Uploaded"
+                    alt="Selected dance reference"
                     className="w-full h-full object-contain"
                   />
                 </div>
               </Card>
             )}
 
-            {(hasResults || isPending) && (
+            {(hasResults || isPending || pathways.fast.status === 'error' || pathways.slow.status === 'error') && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {(['fast', 'slow'] as DanceSpeed[]).map((speed) => (
                   <PathwayCard key={speed} speed={speed} pathway={pathways[speed]} />

@@ -14,6 +14,8 @@ const ContentSecurityPolicy = [
 ].join('; ')
 
 const nextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
   typescript: {
     ignoreBuildErrors: true,
   },
