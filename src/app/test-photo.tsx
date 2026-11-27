@@ -11,7 +11,7 @@ export function TestPhoto({ onSelect }: { onSelect: (photo: string) => void }) {
       <h2 id="demo-photos" className="mb-3 text-sm font-medium">Or try a demo photo</h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {photos.map(photo => (
-          <button key={photo.file} type="button" aria-label={`Use ${photo.title.toLowerCase()}`} onClick={() => onSelect(photo.file)} className="flex items-center gap-4 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4">
+          <button key={photo.file} type="button" aria-label={`Use ${photo.title.toLowerCase()}`} onClick={() => onSelect(photo.file)} className="flex cursor-pointer items-center gap-4 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4">
             <img src={photo.src} onError={event => { if (event.currentTarget.getAttribute('src') !== photo.file) event.currentTarget.src = photo.file }} alt={photo.alt} width={96} height={72} className="h-16 w-20 rounded-md bg-muted object-contain" />
             <span className="font-semibold">{photo.title}</span>
             <span aria-hidden="true" className="ml-auto pr-2">→</span>
