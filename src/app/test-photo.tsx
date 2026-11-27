@@ -25,7 +25,7 @@ export function TestPhoto({ onSelect }: { onSelect: (photo: string) => void }) {
       <h2 id="demo-photos" className="mb-3 text-sm font-medium">
         Or try a demo photo
       </h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="flex flex-col gap-3">
         {photos.map((photo) => (
           <button
             key={photo.file}
