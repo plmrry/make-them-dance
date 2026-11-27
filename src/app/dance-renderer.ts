@@ -11,23 +11,23 @@ const moves = {
     "dip on the right foot, left hand at the hip",
     "rise and point the left hand diagonally up",
   ],
-  robot: [
-    "bend both elbows into right angles",
-    "extend the right forearm sideways",
-    "snap the forearm back and tilt the shoulders",
-    "extend the left forearm sideways",
-  ],
   hiphop: [
     "bounce low on the left foot",
     "step right and swing the elbows across the chest",
     "bounce low on the right foot",
     "step left and swing the elbows back",
   ],
-  silly: [
-    "lift the right knee and swing the left elbow",
-    "land in a springy crouch",
-    "lift the left knee and swing the right elbow",
-    "land and wind up for the first beat",
+  house: [
+    "sink the chest and bend both knees",
+    "roll the chest up while stepping left",
+    "cross the right foot behind and reach forward",
+    "uncross with a light hop and open both arms",
+  ],
+  robot: [
+    "bend both elbows into right angles",
+    "extend the right forearm sideways",
+    "snap the forearm back and tilt the shoulders",
+    "extend the left forearm sideways",
   ],
   shuffle: [
     "swivel both heels out with bent knees",
@@ -35,17 +35,11 @@ const moves = {
     "switch feet and pump the opposite elbow",
     "tap the toe forward and open the shoulders",
   ],
-  swing: [
-    "rock back on one heel with arms low",
-    "rebound onto the front foot with elbows wide",
-    "kick left across the body",
-    "draw the foot in and sweep both hands right",
-  ],
-  house: [
-    "sink the chest and bend both knees",
-    "roll the chest up while stepping left",
-    "cross the right foot behind and reach forward",
-    "uncross with a light hop and open both arms",
+  silly: [
+    "lift the right knee and swing the left elbow",
+    "land in a springy crouch",
+    "lift the left knee and swing the right elbow",
+    "land and wind up for the first beat",
   ],
   spin: [
     "pivot on one foot to face right in profile, arms rounding inward",
@@ -58,6 +52,12 @@ const moves = {
     "slide both heels outward, lowering the hips with hands braced on the floor",
     "hold a full side split with both legs straight to either side and torso upright",
     "press the hands down and draw both feet inward to a low crouch",
+  ],
+  swing: [
+    "rock back on one heel with arms low",
+    "rebound onto the front foot with elbows wide",
+    "kick left across the body",
+    "draw the foot in and sweep both hands right",
   ],
   twirl: [
     "wind both arms across the waist",
@@ -80,54 +80,61 @@ export async function renderDanceFrame(
   writeLog: (line: string) => Promise<void>,
 ) {
   const original = Buffer.from(base64, "base64");
-  const { width, height } = imageSize(original);
+  const { height, width } = imageSize(original);
   const maxInputPixels = 268_402_689;
   if (width < 1 || height < 1 || width * height > maxInputPixels) {
     throw new Error("Image dimensions are out of range");
   }
   const result = streamText({
-    model: models[speed],
     instructions: [
       "Keep the entire dancer in view, with room around their head, hands, and feet.",
       "Preserve the dancer’s appearance, camera angle, background, and lighting. Extend the scene if the photo is tightly cropped.",
       "Return one edited image.",
     ].join(" "),
+    model: models[speed],
+    onLanguageModelCallEnd({ callId, finishReason, modelId, performance }) {
+      return writeLog(
+        `onLanguageModelCallEnd ${modelId} (${callId}) · ${finishReason} · ${Math.round(performance.responseTimeMs)} ms`,
+      );
+    },
+    onLanguageModelCallStart({ callId, modelId, provider }) {
+      return writeLog(
+        `onLanguageModelCallStart ${provider} ${modelId} (${callId})`,
+      );
+    },
+    prompt: [
+      {
+        content: [
+          { data: original, mediaType: "image", type: "file" },
+          {
+            text: `Edit the photo to show this dance pose: ${pose}.`,
+            type: "text",
+          },
+        ],
+        role: "user",
+      },
+    ],
     providerOptions: {
       gateway: {
         sort: "ttft",
       },
     },
     reasoning: reasoning[speed],
-    prompt: [
-      {
-        role: "user",
-        content: [
-          { type: "file", mediaType: "image", data: original },
-          {
-            type: "text",
-            text: `Edit the photo to show this dance pose: ${pose}.`,
-          },
-        ],
-      },
-    ],
-    onLanguageModelCallStart({ callId, provider, modelId }) {
-      return writeLog(
-        `onLanguageModelCallStart ${provider} ${modelId} (${callId})`,
-      );
-    },
-    onLanguageModelCallEnd({ callId, modelId, finishReason, performance }) {
-      return writeLog(
-        `onLanguageModelCallEnd ${modelId} (${callId}) · ${finishReason} · ${Math.round(performance.responseTimeMs)} ms`,
-      );
-    },
   });
   let streamError: Error | undefined;
   for await (const part of result.fullStream) {
     let detail: string | undefined;
     switch (part.type) {
-      case "text-delta":
-      case "reasoning-delta":
-        detail = part.text;
+      case "abort":
+        streamError = new Error(part.reason ?? "Model stream aborted");
+        detail = streamError.message;
+        break;
+      case "error":
+        streamError =
+          part.error instanceof Error
+            ? part.error
+            : new Error(String(part.error));
+        detail = streamError.message;
         break;
       case "file":
       case "reasoning-file":
@@ -137,16 +144,9 @@ export async function renderDanceFrame(
       case "finish-step":
         detail = part.finishReason;
         break;
-      case "error":
-        streamError =
-          part.error instanceof Error
-            ? part.error
-            : new Error(String(part.error));
-        detail = streamError.message;
-        break;
-      case "abort":
-        streamError = new Error(part.reason ?? "Model stream aborted");
-        detail = streamError.message;
+      case "reasoning-delta":
+      case "text-delta":
+        detail = part.text;
         break;
     }
     await writeLog(detail === undefined ? part.type : `${part.type} ${detail}`);

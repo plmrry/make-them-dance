@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useCallback, useRef, useTransition } from "react";
+import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
-  Upload,
-  Sparkles,
-  Loader2,
-  Zap,
-  Gem,
-  RotateCcw,
   Download,
+  Gem,
+  Loader2,
+  RotateCcw,
+  Sparkles,
+  Upload,
+  Zap,
 } from "lucide-react";
 import type { DanceJobReference } from "./dance-job";
 import type { RecentDanceRun } from "./dance-run-list";
@@ -23,74 +23,74 @@ import {
   startDanceGeneration,
 } from "./actions";
 import { DanceRunList } from "./dance-run-list";
-import { prepareImage, framesToVideoUrl } from "./media";
+import { framesToVideoUrl, prepareImage } from "./media";
 import { models } from "./models";
 import { TestPhoto } from "./test-photo";
 
-type PathwayStatus = "idle" | "generating" | "assembling" | "done" | "error";
+type PathwayStatus = "assembling" | "done" | "error" | "generating" | "idle";
 
 interface Pathway {
-  status: PathwayStatus;
-  videoUrl: string | null;
-  mimeType: string;
   message: string;
+  mimeType: string;
+  status: PathwayStatus;
+  videoUrl: null | string;
 }
 
 const PATHWAY_META: Record<
   DanceSpeed,
   {
-    label: string;
-    sub: string;
+    accent: string;
     format: VideoFormat;
     icon: typeof Zap;
-    accent: string;
+    label: string;
+    sub: string;
   }
 > = {
   fast: {
-    label: "Fast",
-    sub: models.fast,
+    accent: "text-chart-1",
     format: "webm",
     icon: Zap,
-    accent: "text-chart-1",
+    label: "Fast",
+    sub: models.fast,
   },
   slow: {
-    label: "Premium",
-    sub: models.slow,
+    accent: "text-chart-4",
     format: "mp4",
     icon: Gem,
-    accent: "text-chart-4",
+    label: "Premium",
+    sub: models.slow,
   },
 };
 
 const IDLE_PATHWAY: Pathway = {
+  message: "",
+  mimeType: "",
   status: "idle",
   videoUrl: null,
-  mimeType: "",
-  message: "",
 };
 
 export default function DanceGIFPage() {
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [pathways, setPathways] = useState<Record<DanceSpeed, Pathway>>({
+  const [uploadedImage, setUploadedImage] = React.useState<null | string>(null);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const [pathways, setPathways] = React.useState<Record<DanceSpeed, Pathway>>({
     fast: IDLE_PATHWAY,
     slow: IDLE_PATHWAY,
   });
-  const [isPending, startTransition] = useTransition();
-  const [recentRuns, setRecentRuns] = useState<
+  const [isPending, startTransition] = React.useTransition();
+  const [recentRuns, setRecentRuns] = React.useState<
     Record<string, RecentDanceRun[]>
   >({});
-  const [latestLogs, setLatestLogs] = useState<{
+  const [latestLogs, setLatestLogs] = React.useState<{
+    lines: string[];
     runId: string;
     speed: DanceSpeed;
-    lines: string[];
   } | null>(null);
-  const jobsByPhoto = useRef(
-    new Map<string, (DanceJobReference & { speed: DanceSpeed })[]>(),
+  const jobsByPhoto = React.useRef(
+    new Map<string, ({ speed: DanceSpeed } & DanceJobReference)[]>(),
   );
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const handleFileSelect = useCallback((file: File) => {
+  const handleFileSelect = React.useCallback((file: File) => {
     if (!file.type.startsWith("image/")) {
       alert("Please upload an image file");
       return;
@@ -103,7 +103,7 @@ export default function DanceGIFPage() {
     reader.readAsDataURL(file);
   }, []);
 
-  const handleDrop = useCallback(
+  const handleDrop = React.useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
       setIsDragging(false);
@@ -123,16 +123,16 @@ export default function DanceGIFPage() {
     photo: string,
   ) => {
     setPathway(speed, {
+      message: "Generating dance frames...",
       status: "generating",
       videoUrl: null,
-      message: "Generating dance frames...",
     });
     let started = false;
     try {
       const job = await startDanceGeneration(imageBase64, speed);
       if ("error" in job) throw new Error(job.error);
       const { runId, token } = job;
-      setLatestLogs({ runId, speed, lines: [] });
+      setLatestLogs({ lines: [], runId, speed });
       let logIndex = 0;
       const updateLogs = async () => {
         let hasMore = false;
@@ -154,16 +154,16 @@ export default function DanceGIFPage() {
         } while (hasMore);
       };
       const jobs = [
-        { runId, token, speed },
+        { runId, speed, token },
         ...(jobsByPhoto.current.get(photo) ?? []),
       ].slice(0, 6);
       jobsByPhoto.current.set(photo, jobs);
       started = true;
       const newRun: RecentDanceRun = {
+        createdAt: new Date().toISOString(),
         runId,
         speed,
         status: "pending",
-        createdAt: new Date().toISOString(),
       };
       setRecentRuns((previous) => ({
         ...previous,
@@ -198,21 +198,21 @@ export default function DanceGIFPage() {
 
       const format = PATHWAY_META[speed].format;
       setPathway(speed, {
-        status: "assembling",
         message: `Assembling ${format.toUpperCase()} video...`,
+        status: "assembling",
       });
-      const { url, mimeType } = await framesToVideoUrl(result.frames, format);
+      const { mimeType, url } = await framesToVideoUrl(result.frames, format);
       setPathway(speed, {
+        message: "Ready!",
+        mimeType,
         status: "done",
         videoUrl: url,
-        mimeType,
-        message: "Ready!",
       });
     } catch (error) {
       setPathway(speed, {
-        status: "error",
         message:
           error instanceof Error ? error.message : "Something went wrong",
+        status: "error",
       });
     } finally {
       if (started) {
@@ -237,13 +237,13 @@ export default function DanceGIFPage() {
     setPathways({
       fast: {
         ...IDLE_PATHWAY,
-        status: "generating",
         message: "Generating dance frames...",
+        status: "generating",
       },
       slow: {
         ...IDLE_PATHWAY,
-        status: "generating",
         message: "Waiting for the fast render...",
+        status: "generating",
       },
     });
 
@@ -281,30 +281,30 @@ export default function DanceGIFPage() {
 
         {!uploadedImage && (
           <Card
+            aria-label="Choose a reference photo"
             className={`group relative cursor-pointer overflow-hidden transition-all duration-300 ${
               isDragging
                 ? "scale-[1.02] border-2 border-primary bg-primary/5"
                 : "border-2 border-dashed hover:border-primary/50 hover:bg-muted/50"
             }`}
-            onDrop={handleDrop}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
+            onClick={() => fileInputRef.current?.click()}
             onDragLeave={(e) => {
               e.preventDefault();
               setIsDragging(false);
             }}
-            role="button"
-            tabIndex={0}
-            aria-label="Choose a reference photo"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDrop={handleDrop}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
                 fileInputRef.current?.click();
               }
             }}
-            onClick={() => fileInputRef.current?.click()}
+            role="button"
+            tabIndex={0}
           >
             <div className="flex flex-col items-center justify-center p-12 text-center md:p-16">
               <div
@@ -331,13 +331,13 @@ export default function DanceGIFPage() {
               </p>
             </div>
             <input
-              ref={fileInputRef}
-              type="file"
               accept="image/*"
               className="hidden"
               onChange={(e) =>
                 e.target.files?.[0] && handleFileSelect(e.target.files[0])
               }
+              ref={fileInputRef}
+              type="file"
             />
           </Card>
         )}
@@ -351,9 +351,9 @@ export default function DanceGIFPage() {
             <Card className="overflow-hidden">
               <div className="relative mx-auto aspect-square max-w-sm bg-muted">
                 <img
-                  src={uploadedImage}
                   alt="Selected dance reference"
                   className="h-full w-full object-contain"
+                  src={uploadedImage}
                 />
               </div>
             </Card>
@@ -366,8 +366,8 @@ export default function DanceGIFPage() {
                 {(["fast", "slow"] as DanceSpeed[]).map((speed) => (
                   <PathwayCard
                     key={speed}
-                    speed={speed}
                     pathway={pathways[speed]}
+                    speed={speed}
                   />
                 ))}
               </div>
@@ -375,10 +375,10 @@ export default function DanceGIFPage() {
 
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button
-                size="lg"
                 className="flex-1 py-6 text-lg font-semibold"
-                onClick={makeThemDance}
                 disabled={isPending}
+                onClick={makeThemDance}
+                size="lg"
               >
                 {isPending ? (
                   <>
@@ -393,11 +393,11 @@ export default function DanceGIFPage() {
                 )}
               </Button>
               <Button
+                className="bg-transparent py-6"
+                disabled={isPending}
+                onClick={reset}
                 size="lg"
                 variant="outline"
-                className="bg-transparent py-6"
-                onClick={reset}
-                disabled={isPending}
               >
                 <RotateCcw className="mr-2 h-5 w-5" />
                 New Photo
@@ -406,17 +406,17 @@ export default function DanceGIFPage() {
           </div>
         )}
 
-        <DanceRunList runs={latestRuns} emptyMessage="No recent runs yet." />
+        <DanceRunList emptyMessage="No recent runs yet." runs={latestRuns} />
         {latestLogs && (
           <section aria-labelledby="workflow-logs" className="mt-6 space-y-2">
-            <h2 id="workflow-logs" className="text-sm font-semibold">
+            <h2 className="text-sm font-semibold" id="workflow-logs">
               Workflow logs · {PATHWAY_META[latestLogs.speed].label}
             </h2>
             <pre
-              key={latestLogs.runId}
               aria-labelledby="workflow-logs"
-              tabIndex={0}
               className="h-64 overflow-y-auto rounded-lg border bg-muted p-4 font-mono text-xs break-words whitespace-pre-wrap"
+              key={latestLogs.runId}
+              tabIndex={0}
             >
               {latestLogs.lines.length > 0
                 ? latestLogs.lines.join("\n")
@@ -430,11 +430,11 @@ export default function DanceGIFPage() {
 }
 
 function PathwayCard({
-  speed,
   pathway,
+  speed,
 }: {
-  speed: DanceSpeed;
   pathway: Pathway;
+  speed: DanceSpeed;
 }) {
   const meta = PATHWAY_META[speed];
   const Icon = meta.icon;
@@ -460,19 +460,19 @@ function PathwayCard({
         {pathway.status === "done" && pathway.videoUrl && (
           <>
             <video
-              src={pathway.videoUrl}
-              className="h-full w-full object-contain"
+              aria-label={`${meta.label} looping dance video`}
               autoPlay
+              className="h-full w-full object-contain"
               loop
               muted
               playsInline
-              aria-label={`${meta.label} looping dance video`}
+              src={pathway.videoUrl}
             />
             <a
-              href={pathway.videoUrl}
-              download={`dance-${speed}.${meta.format}`}
-              className="absolute right-2 bottom-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm backdrop-blur-sm"
               aria-label={`Download ${meta.label} ${meta.format.toUpperCase()} video`}
+              className="absolute right-2 bottom-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm backdrop-blur-sm"
+              download={`dance-${speed}.${meta.format}`}
+              href={pathway.videoUrl}
             >
               <Download className="h-5 w-5" />
             </a>
@@ -481,9 +481,9 @@ function PathwayCard({
 
         {busy && (
           <div
+            aria-live="polite"
             className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/70 backdrop-blur-sm"
             role="status"
-            aria-live="polite"
           >
             <Loader2 className={`h-10 w-10 animate-spin ${meta.accent}`} />
             <p className="px-4 text-center text-sm font-medium text-balance text-foreground">

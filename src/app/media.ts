@@ -1,10 +1,10 @@
 import {
-  Output,
-  Mp4OutputFormat,
-  WebMOutputFormat,
   BufferTarget,
   CanvasSource,
+  Mp4OutputFormat,
+  Output,
   QUALITY_HIGH,
+  WebMOutputFormat,
 } from "mediabunny";
 
 export type VideoFormat = "mp4" | "webm";
@@ -48,7 +48,7 @@ export async function framesToVideoUrl(
   format: VideoFormat,
   size = 400,
   frameDuration = 0.375,
-): Promise<{ url: string; mimeType: string }> {
+): Promise<{ mimeType: string; url: string }> {
   if (!videoEncodingSupported()) {
     throw new Error(
       "This browser does not support video encoding (WebCodecs).",
@@ -90,5 +90,5 @@ export async function framesToVideoUrl(
 
   await output.finalize();
   const blob = new Blob([output.target.buffer!], { type: mimeType });
-  return { url: URL.createObjectURL(blob), mimeType };
+  return { mimeType, url: URL.createObjectURL(blob) };
 }

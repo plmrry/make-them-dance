@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Space_Grotesk, DM_Sans } from "next/font/google";
+import { DM_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -14,33 +14,33 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Dance",
   description:
     "Upload a photo of yourself and watch AI transform you into a dancing GIF!",
   generator: "v0.app",
   icons: {
+    apple: "/apple-icon.png",
     icon: [
       {
-        url: "/icon-light-32x32.png",
         media: "(prefers-color-scheme: light)",
+        url: "/icon-light-32x32.png",
       },
       {
-        url: "/icon-dark-32x32.png",
         media: "(prefers-color-scheme: dark)",
+        url: "/icon-dark-32x32.png",
       },
       {
-        url: "/icon.svg",
         type: "image/svg+xml",
+        url: "/icon.svg",
       },
     ],
-    apple: "/apple-icon.png",
   },
+  title: "Dance",
 };
 
 export const viewport: Viewport = {
-  width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  width: "device-width",
 };
 
 export default function RootLayout({
@@ -49,7 +49,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="bg-background">
+    <html className="bg-background" lang="en">
       <body
         className={`${spaceGrotesk.variable} ${dmSans.variable} font-sans antialiased`}
       >

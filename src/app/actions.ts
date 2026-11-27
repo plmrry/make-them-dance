@@ -31,21 +31,21 @@ export async function startDanceGeneration(
 export async function getDanceGeneration(runId: string, token: string) {
   try {
     const result = await readDanceJob(runId, token);
-    if (!result) return { status: "error" as const, error: "Dance not found." };
+    if (!result) return { error: "Dance not found.", status: "error" as const };
     if (result.status !== "completed") return { status: result.status };
     return {
-      status: result.status,
       frames: result.frames.map(
         ({ base64, mediaType }) => `data:${mediaType};base64,${base64}`,
       ),
+      status: result.status,
     };
   } catch (error) {
     return {
-      status: "error" as const,
       error:
         error instanceof Error && error.message
           ? error.message
           : "Could not render this dance. Try again or choose another reference photo.",
+      status: "error" as const,
     };
   }
 }

@@ -3,7 +3,7 @@
 export default function GlobalError({
   error,
 }: {
-  error: Error & { digest?: string };
+  error: { digest?: string } & Error;
 }) {
   const pathname =
     typeof window !== "undefined" ? window.location.pathname : "";

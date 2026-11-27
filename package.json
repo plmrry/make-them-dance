@@ -9,9 +9,7 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev",
-    "format": "oxfmt",
-    "format:check": "oxfmt --check",
-    "lint": "oxlint",
+    "format": "oxfmt --write . && oxlint --fix --fix-dangerously .",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit --incremental false"
   },

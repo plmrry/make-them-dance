@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ReactElement } from "react";
+import type React from "react";
 import { Toast as Primitive } from "@base-ui/react/toast";
 
 export const Toast = Primitive.Root;
@@ -10,7 +10,7 @@ export const ToastClose = Primitive.Close;
 export const ToastAction = Primitive.Action;
 export const ToastViewport = Primitive.Viewport;
 export const ToastProvider = Primitive.Provider;
-export type ToastProps = ComponentProps<typeof Toast>;
-export type ToastActionElement = ReactElement<
-  ComponentProps<typeof ToastAction>
+export type ToastProps = React.ComponentProps<typeof Toast>;
+export type ToastActionElement = React.ReactElement<
+  React.ComponentProps<typeof ToastAction>
 >;

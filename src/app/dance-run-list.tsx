@@ -1,19 +1,19 @@
 import type { DanceJobSummary } from "./dance-job";
 import type { DanceSpeed } from "./models";
 
-export type RecentDanceRun = DanceJobSummary & { speed: DanceSpeed };
+export type RecentDanceRun = { speed: DanceSpeed } & DanceJobSummary;
 
 const statusLabels: Record<DanceJobSummary["status"], string> = {
-  pending: "Pending",
-  running: "Running",
+  cancelled: "Cancelled",
   completed: "Completed",
   failed: "Failed",
-  cancelled: "Cancelled",
+  pending: "Pending",
+  running: "Running",
 };
 
 export function DanceRunList(props: {
-  runs: RecentDanceRun[];
   emptyMessage?: string;
+  runs: RecentDanceRun[];
 }) {
   if (props.runs.length === 0 && !props.emptyMessage) return null;
 
@@ -26,18 +26,18 @@ export function DanceRunList(props: {
         <ol aria-live="polite" className="mt-2 space-y-2">
           {props.runs.map((run) => (
             <li
-              key={run.runId}
               className="flex flex-wrap justify-between gap-x-3"
+              key={run.runId}
             >
               <span className="text-muted-foreground">
                 {run.speed === "fast" ? "Fast" : "Premium"}
                 {" · "}
                 <time dateTime={run.createdAt}>
                   {new Date(run.createdAt).toLocaleString(undefined, {
-                    month: "short",
                     day: "numeric",
                     hour: "numeric",
                     minute: "2-digit",
+                    month: "short",
                   })}
                 </time>
               </span>

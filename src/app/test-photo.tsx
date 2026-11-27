@@ -23,23 +23,23 @@ export function TestPhoto(props: {
 }) {
   return (
     <section aria-labelledby="demo-photos" className="mt-5">
-      <h2 id="demo-photos" className="mb-3 text-sm font-medium">
+      <h2 className="mb-3 text-sm font-medium" id="demo-photos">
         Or try a demo photo
       </h2>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {photos.map((photo) => (
           <div key={photo.file}>
             <button
-              type="button"
-              onClick={() => props.onSelect(photo.file)}
               className="flex w-full cursor-pointer items-center gap-4 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4"
+              onClick={() => props.onSelect(photo.file)}
+              type="button"
             >
               <Image
-                src={photo.src}
                 alt="Paul Murray"
-                width={100}
-                height={100}
                 className="h-16 w-20 rounded-md bg-muted object-contain"
+                height={100}
+                src={photo.src}
+                width={100}
               />
             </button>
             <DanceRunList runs={props.recentRuns[photo.file] ?? []} />

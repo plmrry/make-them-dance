@@ -16,13 +16,6 @@ const ContentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  partialPrefetching: true,
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  images: {
-    unoptimized: true,
-  },
   experimental: {
     serverActions: {
       bodySizeLimit: "8mb",
@@ -31,7 +24,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/(.*)",
         headers: [
           { key: "Content-Security-Policy", value: ContentSecurityPolicy },
           { key: "X-Content-Type-Options", value: "nosniff" },
@@ -41,8 +33,16 @@ const nextConfig: NextConfig = {
             value: "camera=(), microphone=(), geolocation=()",
           },
         ],
+        source: "/(.*)",
       },
     ];
+  },
+  images: {
+    unoptimized: true,
+  },
+  partialPrefetching: true,
+  typescript: {
+    ignoreBuildErrors: true,
   },
 };
 

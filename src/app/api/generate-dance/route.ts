@@ -12,11 +12,11 @@ export async function POST(req: NextRequest) {
   try {
     const job = await startDanceJob(body.imageBase64, "fast");
     return Response.json(job, {
-      status: 202,
       headers: {
         "Cache-Control": "no-store",
         Location: `/api/generate-dance?runId=${encodeURIComponent(job.runId)}`,
       },
+      status: 202,
     });
   } catch (error) {
     const message =
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
   if (!token) {
     return Response.json(
       { error: "Provide the dance token." },
-      { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+      { headers: { "WWW-Authenticate": "Bearer" }, status: 401 },
     );
   }
   try {
@@ -48,17 +48,17 @@ export async function GET(req: NextRequest) {
       return Response.json(
         { status: result.status },
         {
-          status: 202,
           headers: { "Cache-Control": "no-store", "Retry-After": "2" },
+          status: 202,
         },
       );
     }
     const { frames, poses } = result;
     const json = JSON.stringify({
-      frames: frames.map(({ base64 }) => base64),
       frameMediaTypes: frames.map(({ mediaType }) => mediaType),
-      poses,
+      frames: frames.map(({ base64 }) => base64),
       message: `Generated ${frames.length} dance frames!`,
+      poses,
     });
     const bytes = new TextEncoder().encode(json);
     const chunkSize = 64 * 1024;

@@ -44,10 +44,10 @@ export async function listRecentDanceJobs(jobs: DanceJobReference[]) {
   return matches
     .filter((run) => run !== null)
     .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
-    .map(({ runId, status, createdAt }) => ({
+    .map(({ createdAt, runId, status }) => ({
+      createdAt: createdAt.toISOString(),
       runId,
       status,
-      createdAt: createdAt.toISOString(),
     }));
 }
 
@@ -77,8 +77,8 @@ export async function readDanceLogs(
     }
   }
   return {
-    lines,
     hasMore: lines.length > 0 && startIndex + lines.length <= tailIndex,
+    lines,
   };
 }
 
@@ -95,12 +95,12 @@ export async function readDanceJob(runId: string, token: string) {
     frames.set(frame.index, frame);
   }
   return {
-    status: "completed" as const,
-    poses,
     frames: poses.map((_, index) => {
       const frame = frames.get(index);
       if (!frame) throw new Error("No dance frame returned");
       return frame;
     }),
+    poses,
+    status: "completed" as const,
   };
 }

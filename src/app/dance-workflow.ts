@@ -2,9 +2,9 @@ import { getWritable } from "workflow";
 import type { DanceSpeed } from "./models";
 import { renderDanceFrame } from "./dance-renderer";
 
-export type DanceFrame = Awaited<ReturnType<typeof renderDanceFrame>> & {
+export type DanceFrame = {
   index: number;
-};
+} & Awaited<ReturnType<typeof renderDanceFrame>>;
 
 export const DANCE_LOG_STREAM = "logs";
 
