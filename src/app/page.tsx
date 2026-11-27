@@ -3,11 +3,28 @@
 import { useState, useCallback, useRef, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Upload, Sparkles, Loader2, Zap, Gem, RotateCcw, Download } from "lucide-react";
-import { getDanceGeneration, startDanceGeneration, type DanceSpeed } from "./actions";
-import { prepareImage, framesToVideoUrl, type VideoFormat } from "./media";
-import { TestPhoto } from "./test-photo";
+import {
+  Upload,
+  Sparkles,
+  Loader2,
+  Zap,
+  Gem,
+  RotateCcw,
+  Download,
+} from "lucide-react";
+import type { DanceJobReference } from "./dance-job";
+import type { RecentDanceRun } from "./dance-run-list";
+import type { VideoFormat } from "./media";
+import type { DanceSpeed } from "./models";
+import {
+  getDanceGeneration,
+  getRecentDanceRuns,
+  startDanceGeneration,
+} from "./actions";
+import { DanceRunList } from "./dance-run-list";
+import { prepareImage, framesToVideoUrl } from "./media";
 import { models } from "./models";
+import { TestPhoto } from "./test-photo";
 
 type PathwayStatus = "idle" | "generating" | "assembling" | "done" | "error";
 
@@ -59,6 +76,12 @@ export default function DanceGIFPage() {
     slow: IDLE_PATHWAY,
   });
   const [isPending, startTransition] = useTransition();
+  const [recentRuns, setRecentRuns] = useState<
+    Record<string, RecentDanceRun[]>
+  >({});
+  const jobsByPhoto = useRef(
+    new Map<string, (DanceJobReference & { speed: DanceSpeed })[]>(),
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = useCallback((file: File) => {
@@ -88,18 +111,51 @@ export default function DanceGIFPage() {
     setPathways((prev) => ({ ...prev, [speed]: { ...prev[speed], ...next } }));
   };
 
-  const runPathway = async (speed: DanceSpeed, imageBase64: string) => {
+  const runPathway = async (
+    speed: DanceSpeed,
+    imageBase64: string,
+    photo: string,
+  ) => {
     setPathway(speed, {
       status: "generating",
       videoUrl: null,
       message: "Generating dance frames...",
     });
+    let started = false;
     try {
       const job = await startDanceGeneration(imageBase64, speed);
       if ("error" in job) throw new Error(job.error);
       const { runId, token } = job;
+      const jobs = [
+        { runId, token, speed },
+        ...(jobsByPhoto.current.get(photo) ?? []),
+      ].slice(0, 6);
+      jobsByPhoto.current.set(photo, jobs);
+      started = true;
+      const newRun: RecentDanceRun = {
+        runId,
+        speed,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+      };
+      setRecentRuns((previous) => ({
+        ...previous,
+        [photo]: [newRun, ...(previous[photo] ?? [])].slice(0, 6),
+      }));
+
+      let displayedStatus: RecentDanceRun["status"] = "pending";
       let result = await getDanceGeneration(runId, token);
       while (result.status === "pending" || result.status === "running") {
+        const { status } = result;
+        if (status !== displayedStatus) {
+          displayedStatus = status;
+          setRecentRuns((previous) => ({
+            ...previous,
+            [photo]: (previous[photo] ?? []).map((run) =>
+              run.runId === runId ? { ...run, status } : run,
+            ),
+          }));
+        }
         await new Promise<void>((resolve) => setTimeout(resolve, 2_000));
         result = await getDanceGeneration(runId, token);
       }
@@ -123,8 +179,24 @@ export default function DanceGIFPage() {
     } catch (error) {
       setPathway(speed, {
         status: "error",
-        message: error instanceof Error ? error.message : "Something went wrong",
+        message:
+          error instanceof Error ? error.message : "Something went wrong",
       });
+    } finally {
+      if (started) {
+        const jobs = jobsByPhoto.current.get(photo) ?? [];
+        const runs = await getRecentDanceRuns(jobs).catch(() => null);
+        if (runs) {
+          const speeds = new Map(
+            jobs.map(({ runId, speed }) => [runId, speed]),
+          );
+          const history = runs.flatMap((run) => {
+            const speed = speeds.get(run.runId);
+            return speed ? [{ ...run, speed }] : [];
+          });
+          setRecentRuns((previous) => ({ ...previous, [photo]: history }));
+        }
+      }
     }
   };
 
@@ -145,8 +217,8 @@ export default function DanceGIFPage() {
 
     startTransition(async () => {
       const imageBase64 = await prepareImage(uploadedImage);
-      await runPathway("fast", imageBase64);
-      await runPathway("slow", imageBase64);
+      await runPathway("fast", imageBase64, uploadedImage);
+      await runPathway("slow", imageBase64, uploadedImage);
     });
   };
 
@@ -156,7 +228,12 @@ export default function DanceGIFPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const hasResults = pathways.fast.videoUrl !== null || pathways.slow.videoUrl !== null;
+  const hasResults =
+    pathways.fast.videoUrl !== null || pathways.slow.videoUrl !== null;
+  const latestRuns = Object.values(recentRuns)
+    .flat()
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 6);
 
   return (
     <main className="min-h-screen bg-background">
@@ -200,7 +277,9 @@ export default function DanceGIFPage() {
             <div className="flex flex-col items-center justify-center p-12 text-center md:p-16">
               <div
                 className={`mb-6 flex h-20 w-20 items-center justify-center rounded-2xl transition-all ${
-                  isDragging ? "scale-110 bg-primary" : "bg-muted group-hover:bg-primary/10"
+                  isDragging
+                    ? "scale-110 bg-primary"
+                    : "bg-muted group-hover:bg-primary/10"
                 }`}
               >
                 <Upload
@@ -211,35 +290,41 @@ export default function DanceGIFPage() {
                   }`}
                 />
               </div>
-              <h3 className="mb-2 text-xl font-semibold">Drop your photo here</h3>
+              <h3 className="mb-2 text-xl font-semibold">
+                Drop your photo here
+              </h3>
               <p className="mb-4 text-muted-foreground">or tap to browse</p>
-              <p className="text-sm text-muted-foreground/70">Supports JPG, PNG, WebP</p>
+              <p className="text-sm text-muted-foreground/70">
+                Supports JPG, PNG, WebP
+              </p>
             </div>
             <input
               ref={fileInputRef}
               type="file"
               accept="image/*"
               className="hidden"
-              onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
+              onChange={(e) =>
+                e.target.files?.[0] && handleFileSelect(e.target.files[0])
+              }
             />
           </Card>
         )}
 
-        {!uploadedImage && <TestPhoto onSelect={setUploadedImage} />}
+        {!uploadedImage && (
+          <TestPhoto onSelect={setUploadedImage} recentRuns={recentRuns} />
+        )}
 
         {uploadedImage && (
           <div className="space-y-6">
-            {!hasResults && !isPending && (
-              <Card className="overflow-hidden">
-                <div className="relative mx-auto aspect-square max-w-sm bg-muted">
-                  <img
-                    src={uploadedImage || "/placeholder.svg"}
-                    alt="Selected dance reference"
-                    className="h-full w-full object-contain"
-                  />
-                </div>
-              </Card>
-            )}
+            <Card className="overflow-hidden">
+              <div className="relative mx-auto aspect-square max-w-sm bg-muted">
+                <img
+                  src={uploadedImage}
+                  alt="Selected dance reference"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            </Card>
 
             {(hasResults ||
               isPending ||
@@ -247,7 +332,11 @@ export default function DanceGIFPage() {
               pathways.slow.status === "error") && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {(["fast", "slow"] as DanceSpeed[]).map((speed) => (
-                  <PathwayCard key={speed} speed={speed} pathway={pathways[speed]} />
+                  <PathwayCard
+                    key={speed}
+                    speed={speed}
+                    pathway={pathways[speed]}
+                  />
                 ))}
               </div>
             )}
@@ -284,15 +373,24 @@ export default function DanceGIFPage() {
             </div>
           </div>
         )}
+
+        <DanceRunList runs={latestRuns} emptyMessage="No recent runs yet." />
       </div>
     </main>
   );
 }
 
-function PathwayCard({ speed, pathway }: { speed: DanceSpeed; pathway: Pathway }) {
+function PathwayCard({
+  speed,
+  pathway,
+}: {
+  speed: DanceSpeed;
+  pathway: Pathway;
+}) {
   const meta = PATHWAY_META[speed];
   const Icon = meta.icon;
-  const busy = pathway.status === "generating" || pathway.status === "assembling";
+  const busy =
+    pathway.status === "generating" || pathway.status === "assembling";
 
   return (
     <Card className="overflow-hidden">
@@ -347,7 +445,9 @@ function PathwayCard({ speed, pathway }: { speed: DanceSpeed; pathway: Pathway }
 
         {pathway.status === "error" && (
           <div className="absolute inset-0 flex items-center justify-center p-4">
-            <p className="text-center text-sm text-balance text-destructive">{pathway.message}</p>
+            <p className="text-center text-sm text-balance text-destructive">
+              {pathway.message}
+            </p>
           </div>
         )}
       </div>

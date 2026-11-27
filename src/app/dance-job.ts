@@ -2,8 +2,12 @@ import crypto from "node:crypto";
 import { getRun, start } from "workflow/api";
 import { WorkflowRunNotFoundError } from "workflow/errors";
 import { getWorld } from "workflow/runtime";
-import { planDance, type DanceSpeed } from "./dance-renderer";
-import { danceWorkflow, type DanceFrame } from "./dance-workflow";
+import type { DanceFrame } from "./dance-workflow";
+import type { DanceSpeed } from "./models";
+import { planDance } from "./dance-renderer";
+import { danceWorkflow } from "./dance-workflow";
+
+export type DanceJobReference = { runId: string; token: string };
 
 export async function startDanceJob(imageBase64: string, speed: DanceSpeed) {
   const token = crypto.randomBytes(32).toString("hex");
@@ -19,7 +23,8 @@ export async function startDanceJob(imageBase64: string, speed: DanceSpeed) {
   return { runId, token };
 }
 
-export async function readDanceJob(runId: string, token: string) {
+async function findDanceJob(runId: string, token: string) {
+  if (typeof runId !== "string" || typeof token !== "string") return null;
   const world = await getWorld();
   const details = await world.runs
     .get(runId, { resolveData: "none" })
@@ -29,7 +34,30 @@ export async function readDanceJob(runId: string, token: string) {
     });
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
   if (details?.attributes?.danceTokenHash !== tokenHash) return null;
+  return details;
+}
 
+export async function listRecentDanceJobs(jobs: DanceJobReference[]) {
+  const matches = await Promise.all(
+    jobs.slice(0, 6).map(({ runId, token }) => findDanceJob(runId, token)),
+  );
+  return matches
+    .filter((run) => run !== null)
+    .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
+    .map(({ runId, status, createdAt }) => ({
+      runId,
+      status,
+      createdAt: createdAt.toISOString(),
+    }));
+}
+
+export type DanceJobSummary = Awaited<
+  ReturnType<typeof listRecentDanceJobs>
+>[number];
+
+export async function readDanceJob(runId: string, token: string) {
+  const details = await findDanceJob(runId, token);
+  if (!details) return null;
   const { status } = details;
   if (status === "pending" || status === "running") return { status };
 

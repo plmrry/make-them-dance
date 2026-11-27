@@ -1,5 +1,6 @@
 import { getWritable } from "workflow";
-import { renderDanceFrame, type DanceSpeed } from "./dance-renderer";
+import type { DanceSpeed } from "./models";
+import { renderDanceFrame } from "./dance-renderer";
 
 export type DanceFrame = Awaited<ReturnType<typeof renderDanceFrame>> & {
   index: number;

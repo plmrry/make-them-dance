@@ -1,3 +1,6 @@
+import type { RecentDanceRun } from "./dance-run-list";
+import { DanceRunList } from "./dance-run-list";
+
 const photos = [
   {
     title: "Beach portrait",
@@ -19,37 +22,42 @@ const photos = [
   },
 ];
 
-export function TestPhoto({ onSelect }: { onSelect: (photo: string) => void }) {
+export function TestPhoto(props: {
+  onSelect: (photo: string) => void;
+  recentRuns: Record<string, RecentDanceRun[]>;
+}) {
   return (
     <section aria-labelledby="demo-photos" className="mt-5">
       <h2 id="demo-photos" className="mb-3 text-sm font-medium">
         Or try a demo photo
       </h2>
-      <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {photos.map((photo) => (
-          <button
-            key={photo.file}
-            type="button"
-            aria-label={`Use ${photo.title.toLowerCase()}`}
-            onClick={() => onSelect(photo.file)}
-            className="flex cursor-pointer items-center gap-4 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            <img
-              src={photo.src}
-              onError={(event) => {
-                if (event.currentTarget.getAttribute("src") !== photo.file)
-                  event.currentTarget.src = photo.file;
-              }}
-              alt={photo.alt}
-              width={96}
-              height={72}
-              className="h-16 w-20 rounded-md bg-muted object-contain"
-            />
-            <span className="font-semibold">{photo.title}</span>
-            <span aria-hidden="true" className="ml-auto pr-2">
-              →
-            </span>
-          </button>
+          <div key={photo.file}>
+            <button
+              type="button"
+              aria-label={`Use ${photo.title.toLowerCase()}`}
+              onClick={() => props.onSelect(photo.file)}
+              className="flex w-full cursor-pointer items-center gap-4 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              <img
+                src={photo.src}
+                onError={(event) => {
+                  if (event.currentTarget.getAttribute("src") !== photo.file)
+                    event.currentTarget.src = photo.file;
+                }}
+                alt={photo.alt}
+                width={96}
+                height={72}
+                className="h-16 w-20 rounded-md bg-muted object-contain"
+              />
+              <span className="font-semibold">{photo.title}</span>
+              <span aria-hidden="true" className="ml-auto pr-2">
+                →
+              </span>
+            </button>
+            <DanceRunList runs={props.recentRuns[photo.file] ?? []} />
+          </div>
         ))}
       </div>
     </section>

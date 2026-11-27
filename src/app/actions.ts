@@ -1,10 +1,14 @@
 "use server";
 
-import { readDanceJob, startDanceJob } from "./dance-job";
-export type { DanceSpeed } from "./dance-renderer";
+import type { DanceJobReference } from "./dance-job";
+import type { DanceSpeed } from "./models";
+import { listRecentDanceJobs, readDanceJob, startDanceJob } from "./dance-job";
 import { models } from "./models";
 
-export async function startDanceGeneration(imageBase64: string, speed: DanceSpeed) {
+export async function startDanceGeneration(
+  imageBase64: string,
+  speed: DanceSpeed,
+) {
   if (!imageBase64 || !Object.hasOwn(models, speed))
     return { error: "Choose a reference photo first." };
   try {
@@ -12,7 +16,9 @@ export async function startDanceGeneration(imageBase64: string, speed: DanceSpee
   } catch (error) {
     return {
       error:
-        error instanceof Error && error.message ? error.message : "Could not start this dance.",
+        error instanceof Error && error.message
+          ? error.message
+          : "Could not start this dance.",
     };
   }
 }
@@ -24,7 +30,9 @@ export async function getDanceGeneration(runId: string, token: string) {
     if (result.status !== "completed") return { status: result.status };
     return {
       status: result.status,
-      frames: result.frames.map(({ base64, mediaType }) => `data:${mediaType};base64,${base64}`),
+      frames: result.frames.map(
+        ({ base64, mediaType }) => `data:${mediaType};base64,${base64}`,
+      ),
     };
   } catch (error) {
     return {
@@ -34,5 +42,13 @@ export async function getDanceGeneration(runId: string, token: string) {
           ? error.message
           : "Could not render this dance. Try again or choose another reference photo.",
     };
+  }
+}
+
+export async function getRecentDanceRuns(jobs: DanceJobReference[]) {
+  try {
+    return await listRecentDanceJobs(jobs);
+  } catch {
+    return null;
   }
 }

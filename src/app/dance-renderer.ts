@@ -1,11 +1,8 @@
-import { createGateway } from "@ai-sdk/gateway";
-import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import * as d3 from "d3";
 import { imageSize } from "image-size";
+import type { DanceSpeed } from "./models";
 import { models } from "./models";
-
-export type DanceSpeed = keyof typeof models;
 
 const moves = {
   disco: [

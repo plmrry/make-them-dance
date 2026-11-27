@@ -8,7 +8,7 @@ export default defineConfig({
   jsPlugins: ["eslint-plugin-perfectionist"],
   plugins: ["oxc", "typescript", "unicorn", "import"],
   rules: {
-    "import/consistent-type-specifier-style": ["warn", "prefer-top-level"],
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "no-restricted-imports": [
       "warn",
       {
