@@ -1,8 +1,8 @@
+import { createGateway } from "@ai-sdk/gateway";
+import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import * as d3 from "d3";
 import { imageSize } from "image-size";
-import { createGateway } from "@ai-sdk/gateway";
-import { google } from "@ai-sdk/google";
 
 export const models = {
   fast: "google/gemini-3.1-flash-lite-image",
@@ -79,7 +79,11 @@ export function planDance() {
   return phrases.slice(0, 4).flatMap((phrase) => [...moves[phrase]]);
 }
 
-export async function renderDanceFrame(base64: string, speed: DanceSpeed, pose: string) {
+export async function renderDanceFrame(
+  base64: string,
+  speed: DanceSpeed,
+  pose: string,
+) {
   const original = Buffer.from(base64, "base64");
   const { width, height } = imageSize(original);
   const maxInputPixels = 268_402_689;
