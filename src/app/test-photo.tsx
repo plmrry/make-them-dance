@@ -1,6 +1,6 @@
+import Image from "next/image";
 import type { RecentDanceRun } from "./dance-run-list";
 import { DanceRunList } from "./dance-run-list";
-import Image from "next/image";
 
 const photos = [
   {
@@ -32,7 +32,7 @@ export function TestPhoto(props: {
             <button
               type="button"
               onClick={() => props.onSelect(photo.file)}
-              className="cursor-pointer flex w-full items-center gap-4 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="flex w-full cursor-pointer items-center gap-4 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               <Image
                 src={photo.src}

@@ -111,7 +111,9 @@ export async function renderDanceFrame(
       },
     ],
     onLanguageModelCallStart({ callId, provider, modelId }) {
-      return writeLog(`onLanguageModelCallStart ${provider} ${modelId} (${callId})`);
+      return writeLog(
+        `onLanguageModelCallStart ${provider} ${modelId} (${callId})`,
+      );
     },
     onLanguageModelCallEnd({ callId, modelId, finishReason, performance }) {
       return writeLog(
@@ -136,7 +138,10 @@ export async function renderDanceFrame(
         detail = part.finishReason;
         break;
       case "error":
-        streamError = part.error instanceof Error ? part.error : new Error(String(part.error));
+        streamError =
+          part.error instanceof Error
+            ? part.error
+            : new Error(String(part.error));
         detail = streamError.message;
         break;
       case "abort":
