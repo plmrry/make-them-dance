@@ -3,11 +3,8 @@ import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import * as d3 from "d3";
 import { imageSize } from "image-size";
+import { models } from "./models";
 
-export const models = {
-  fast: "google/gemini-3.1-flash-lite-image",
-  slow: "google/gemini-3-pro-image",
-} as const;
 export type DanceSpeed = keyof typeof models;
 
 const moves = {

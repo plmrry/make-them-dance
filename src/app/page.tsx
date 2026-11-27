@@ -3,22 +3,11 @@
 import { useState, useCallback, useRef, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Upload,
-  Sparkles,
-  Loader2,
-  Zap,
-  Gem,
-  RotateCcw,
-  Download,
-} from "lucide-react";
-import {
-  getDanceGeneration,
-  startDanceGeneration,
-  type DanceSpeed,
-} from "./actions";
+import { Upload, Sparkles, Loader2, Zap, Gem, RotateCcw, Download } from "lucide-react";
+import { getDanceGeneration, startDanceGeneration, type DanceSpeed } from "./actions";
 import { prepareImage, framesToVideoUrl, type VideoFormat } from "./media";
 import { TestPhoto } from "./test-photo";
+import { models } from "./models";
 
 type PathwayStatus = "idle" | "generating" | "assembling" | "done" | "error";
 
@@ -41,14 +30,14 @@ const PATHWAY_META: Record<
 > = {
   fast: {
     label: "Fast",
-    sub: "Gemini 2.5 Flash Image",
+    sub: models.fast,
     format: "webm",
     icon: Zap,
     accent: "text-chart-1",
   },
   slow: {
     label: "Premium",
-    sub: "Gemini 3.1 Flash Image",
+    sub: models.slow,
     format: "mp4",
     icon: Gem,
     accent: "text-chart-4",
@@ -134,8 +123,7 @@ export default function DanceGIFPage() {
     } catch (error) {
       setPathway(speed, {
         status: "error",
-        message:
-          error instanceof Error ? error.message : "Something went wrong",
+        message: error instanceof Error ? error.message : "Something went wrong",
       });
     }
   };
@@ -168,8 +156,7 @@ export default function DanceGIFPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const hasResults =
-    pathways.fast.videoUrl !== null || pathways.slow.videoUrl !== null;
+  const hasResults = pathways.fast.videoUrl !== null || pathways.slow.videoUrl !== null;
 
   return (
     <main className="min-h-screen bg-background">
@@ -213,9 +200,7 @@ export default function DanceGIFPage() {
             <div className="flex flex-col items-center justify-center p-12 text-center md:p-16">
               <div
                 className={`mb-6 flex h-20 w-20 items-center justify-center rounded-2xl transition-all ${
-                  isDragging
-                    ? "scale-110 bg-primary"
-                    : "bg-muted group-hover:bg-primary/10"
+                  isDragging ? "scale-110 bg-primary" : "bg-muted group-hover:bg-primary/10"
                 }`}
               >
                 <Upload
@@ -226,22 +211,16 @@ export default function DanceGIFPage() {
                   }`}
                 />
               </div>
-              <h3 className="mb-2 text-xl font-semibold">
-                Drop your photo here
-              </h3>
+              <h3 className="mb-2 text-xl font-semibold">Drop your photo here</h3>
               <p className="mb-4 text-muted-foreground">or tap to browse</p>
-              <p className="text-sm text-muted-foreground/70">
-                Supports JPG, PNG, WebP
-              </p>
+              <p className="text-sm text-muted-foreground/70">Supports JPG, PNG, WebP</p>
             </div>
             <input
               ref={fileInputRef}
               type="file"
               accept="image/*"
               className="hidden"
-              onChange={(e) =>
-                e.target.files?.[0] && handleFileSelect(e.target.files[0])
-              }
+              onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
             />
           </Card>
         )}
@@ -268,11 +247,7 @@ export default function DanceGIFPage() {
               pathways.slow.status === "error") && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {(["fast", "slow"] as DanceSpeed[]).map((speed) => (
-                  <PathwayCard
-                    key={speed}
-                    speed={speed}
-                    pathway={pathways[speed]}
-                  />
+                  <PathwayCard key={speed} speed={speed} pathway={pathways[speed]} />
                 ))}
               </div>
             )}
@@ -314,17 +289,10 @@ export default function DanceGIFPage() {
   );
 }
 
-function PathwayCard({
-  speed,
-  pathway,
-}: {
-  speed: DanceSpeed;
-  pathway: Pathway;
-}) {
+function PathwayCard({ speed, pathway }: { speed: DanceSpeed; pathway: Pathway }) {
   const meta = PATHWAY_META[speed];
   const Icon = meta.icon;
-  const busy =
-    pathway.status === "generating" || pathway.status === "assembling";
+  const busy = pathway.status === "generating" || pathway.status === "assembling";
 
   return (
     <Card className="overflow-hidden">
@@ -379,9 +347,7 @@ function PathwayCard({
 
         {pathway.status === "error" && (
           <div className="absolute inset-0 flex items-center justify-center p-4">
-            <p className="text-center text-sm text-balance text-destructive">
-              {pathway.message}
-            </p>
+            <p className="text-center text-sm text-balance text-destructive">{pathway.message}</p>
           </div>
         )}
       </div>
