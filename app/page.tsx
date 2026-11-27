@@ -23,14 +23,14 @@ const PATHWAY_META: Record<
 > = {
   fast: {
     label: 'Fast',
-    sub: 'Nano Banana 2.1',
+    sub: 'Gemini 2.5 Flash Image',
     format: 'webm',
     icon: Zap,
     accent: 'text-chart-1',
   },
   slow: {
     label: 'Premium',
-    sub: 'Gemini 3 Pro',
+    sub: 'Gemini 3.1 Flash Image',
     format: 'mp4',
     icon: Gem,
     accent: 'text-chart-4',

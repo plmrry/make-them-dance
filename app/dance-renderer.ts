@@ -1,7 +1,9 @@
-import { generateText } from 'ai'
+import { createGateway, generateText } from 'ai'
 import sharp from 'sharp'
 
-export const models = { fast: 'google/gemini-nano-banana-2.1', slow: 'google/gemini-3-pro-image' } as const
+const usGateway = createGateway({ baseURL: 'https://us.ai-gateway.vercel.sh/v4/ai' })
+
+export const models = { fast: 'google/gemini-2.5-flash-image', slow: 'google/gemini-3.1-flash-image' } as const
 export type DanceSpeed = keyof typeof models
 
 export const moves = {
@@ -13,7 +15,7 @@ export const moves = {
 
 export function danceErrorMessage(error: unknown) {
   return error instanceof Error && error.message.includes('pinned inference regions')
-    ? 'This model is unavailable in the team’s AI Gateway region. A team owner can review Region Pinning in AI Gateway settings.'
+    ? 'No US inference route is available for this model. The request was not routed to another region.'
     : 'Could not render this dance. Try again or choose another reference photo.'
 }
 
@@ -24,7 +26,7 @@ export async function renderDance(base64: string, speed: DanceSpeed, style: keyo
   const template = await sharp({ create: { width: info.width * 2, height: info.height * 2, channels: 3, background: 'white' } }).composite(positions.map(([x, y]) => ({ input: data, left: x * info.width, top: y * info.height }))).jpeg({ quality: 92 }).toBuffer()
   const text = `Edit image 2, the four-panel template. Image 1 is the identity and scenery reference. Return one edge-to-edge 2 by 2 contact sheet, four equal panels in reading order, no gutters, borders, lettering or panel numbers. Each panel is a frame of the same continuous dance filmed from a locked tripod. Preserve every background feature in the same position, original lighting, shadows, color or monochrome treatment, crop, subject scale and lens. Edit only the dancer's pose and immediately uncovered pixels. Keep the original face, expression, hair, hat, clothing patterns, proportions and accessories recognizable in all four frames. Feet stay near the same mark, face towards camera. Beats in reading order: ${moves[style].join('; ')}. Return only the finished sheet.`
   const model = models[speed]
-  const sheet = (await generateText({ model, messages: [{ role: 'user', content: [{ type: 'file', mediaType: 'image/jpeg', data: original }, { type: 'file', mediaType: 'image/jpeg', data: template }, { type: 'text', text }] }] })).files.find(file => file.mediaType.startsWith('image/'))?.uint8Array
+  const sheet = (await generateText({ model: usGateway(model), providerOptions: { gateway: { inferenceRegion: { scope: 'zone', geoRegion: 'us' } } }, messages: [{ role: 'user', content: [{ type: 'file', mediaType: 'image/jpeg', data: original }, { type: 'file', mediaType: 'image/jpeg', data: template }, { type: 'text', text }] }] })).files.find(file => file.mediaType.startsWith('image/'))?.uint8Array
   if (!sheet) throw new Error('No dance sheet returned')
   const { width, height } = await sharp(sheet).metadata()
   const tileWidth = Math.floor(width / 2)
