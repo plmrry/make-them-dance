@@ -1,10 +1,8 @@
-import { createGateway, generateText } from "ai";
+import { generateText } from "ai";
 import * as d3 from "d3";
-import sharp from "sharp";
-
-const usGateway = createGateway({
-  baseURL: "https://us.ai-gateway.vercel.sh/v4/ai",
-});
+import { imageSize } from "image-size";
+import { createGateway } from "@ai-sdk/gateway";
+import { google } from "@ai-sdk/google";
 
 export const models = {
   fast: "google/gemini-3.1-flash-lite-image",
@@ -12,7 +10,7 @@ export const models = {
 } as const;
 export type DanceSpeed = keyof typeof models;
 
-export const moves = {
+const moves = {
   disco: [
     "dip on the left foot, right hand at the hip",
     "rise and point the right hand diagonally up",
@@ -75,101 +73,45 @@ export const moves = {
   ],
 } as const;
 
-type DanceStyle = keyof typeof moves;
-
-export function planDance(style?: DanceStyle) {
-  const remaining = (Object.keys(moves) as DanceStyle[]).filter(
-    (key) => key !== style,
-  );
-  const phrases = d3.shuffler(d3.randomLcg())(remaining);
-  if (style) phrases.unshift(style);
+export function planDance() {
+  const allMoves = Object.keys(moves) as (keyof typeof moves)[];
+  const phrases = d3.shuffler(d3.randomLcg())(allMoves);
   return phrases.slice(0, 4).flatMap((phrase) => [...moves[phrase]]);
 }
 
-export function danceErrorMessage(error: unknown) {
-  return error instanceof Error &&
-    error.message.includes("pinned inference regions")
-    ? "No US inference route is available for this model. The request was not routed to another region."
-    : "Could not render this dance. Try again or choose another reference photo.";
-}
-
-export async function renderDance(
-  base64: string,
-  speed: DanceSpeed,
-  poses = planDance(),
-) {
-  const original = await sharp(Buffer.from(base64, "base64"))
-    .rotate()
-    .resize({
-      width: 1280,
-      height: 1280,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .jpeg({ quality: 92 })
-    .toBuffer();
-  const { data, info } = await sharp(original)
-    .resize({ width: 384, height: 384, fit: "inside" })
-    .jpeg()
-    .toBuffer({ resolveWithObject: true });
-  const side = 4;
-  const positions = poses.map((_, index) => [
-    index % side,
-    Math.floor(index / side),
-  ]);
-  const template = await sharp({
-    create: {
-      width: info.width * side,
-      height: info.height * side,
-      channels: 3,
-      background: "white",
-    },
-  })
-    .composite(
-      positions.map(([x, y]) => ({
-        input: data,
-        left: x * info.width,
-        top: y * info.height,
-      })),
-    )
-    .jpeg({ quality: 92 })
-    .toBuffer();
-  const text = `Edit image 2, the sixteen-panel template. Image 1 is the identity and scenery reference. Return one edge-to-edge 4 by 4 contact sheet, sixteen equal panels in reading order, no gutters, borders, lettering or panel numbers. Each panel is a frame of the same continuous dance filmed from a locked tripod. Choose one wide shot that fits the tallest and widest poses in the sequence. In every panel, keep the dancer's entire body inside that panel, with visible space beyond the head, raised fingertips, extended limbs and feet, even during jumps and splits. If the reference is tightly cropped, extend the scene and complete the figure naturally rather than copying the crop. Use the same framing and subject scale for all sixteen panels; do not pan or zoom between beats. Keep the background fixed and preserve the original lighting, shadows and color or monochrome treatment. Keep the original face, expression, hair, hat, clothing patterns, proportions and accessories recognizable in every frame. Keep the dancer near the same mark. Show a distinct pose on each beat and let the final beat lead back into the first. One four-beat phrase per row, left to right: ${poses.map((pose, index) => `${index + 1}: ${pose}`).join("; ")}. Return only the finished sheet.`;
-  const model = models[speed];
-  const sheet = (
-    await generateText({
-      model: usGateway(model),
-      providerOptions: {
-        gateway: { inferenceRegion: { scope: "zone", geoRegion: "us" } },
+export async function renderDanceFrame(base64: string, speed: DanceSpeed, pose: string) {
+  const original = Buffer.from(base64, "base64");
+  const { width, height } = imageSize(original);
+  const maxInputPixels = 268_402_689;
+  if (width < 1 || height < 1 || width * height > maxInputPixels) {
+    throw new Error("Image dimensions are out of range");
+  }
+  const { files } = await generateText({
+    model: models[speed],
+    instructions: [
+      "Keep the entire dancer in view, with room around their head, hands, and feet.",
+      "Preserve the dancer’s appearance, camera angle, background, and lighting. Extend the scene if the photo is tightly cropped.",
+      "Return one edited image.",
+    ].join(" "),
+    providerOptions: {
+      gateway: {
+        order: ["google", "vertex"],
       },
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "file", mediaType: "image/jpeg", data: original },
-            { type: "file", mediaType: "image/jpeg", data: template },
-            { type: "text", text },
-          ],
-        },
-      ],
-    })
-  ).files.find((file) => file.mediaType.startsWith("image/"))?.uint8Array;
-  if (!sheet) throw new Error("No dance sheet returned");
-  const { width, height } = await sharp(sheet).metadata();
-  const tileWidth = Math.floor(width / side);
-  const tileHeight = Math.floor(height / side);
-  return Promise.all(
-    positions.map(async ([x, y]) => {
-      const tile = await sharp(sheet)
-        .extract({
-          left: x * tileWidth,
-          top: y * tileHeight,
-          width: tileWidth,
-          height: tileHeight,
-        })
-        .jpeg({ quality: 90 })
-        .toBuffer();
-      return tile.toString("base64");
-    }),
-  );
+    },
+    prompt: [
+      {
+        role: "user",
+        content: [
+          { type: "file", mediaType: "image", data: original },
+          {
+            type: "text",
+            text: `Edit the photo to show this dance pose: ${pose}.`,
+          },
+        ],
+      },
+    ],
+  });
+  const image = files.find((file) => file.mediaType.startsWith("image/"));
+  if (!image) throw new Error("No dance frame returned");
+  return { base64: image.base64, mediaType: image.mediaType };
 }

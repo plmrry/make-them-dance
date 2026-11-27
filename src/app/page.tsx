@@ -12,7 +12,11 @@ import {
   RotateCcw,
   Download,
 } from "lucide-react";
-import { generateDanceFrames, type DanceSpeed } from "./actions";
+import {
+  getDanceGeneration,
+  startDanceGeneration,
+  type DanceSpeed,
+} from "./actions";
 import { prepareImage, framesToVideoUrl, type VideoFormat } from "./media";
 import { TestPhoto } from "./test-photo";
 
@@ -102,15 +106,18 @@ export default function DanceGIFPage() {
       message: "Generating dance frames...",
     });
     try {
-      const result = await generateDanceFrames(imageBase64, speed);
-
-      if (result.error || result.frames.length === 0) {
-        setPathway(speed, {
-          status: "error",
-          message: result.error ?? "No frames generated",
-        });
-        return;
+      const job = await startDanceGeneration(imageBase64, speed);
+      if ("error" in job) throw new Error(job.error);
+      const { runId, token } = job;
+      let result = await getDanceGeneration(runId, token);
+      while (result.status === "pending" || result.status === "running") {
+        await new Promise<void>((resolve) => setTimeout(resolve, 2_000));
+        result = await getDanceGeneration(runId, token);
       }
+      if (result.status !== "completed") {
+        throw new Error(result.error ?? "Could not render this dance.");
+      }
+      if (result.frames.length === 0) throw new Error("No frames generated");
 
       const format = PATHWAY_META[speed].format;
       setPathway(speed, {
@@ -144,16 +151,14 @@ export default function DanceGIFPage() {
       slow: {
         ...IDLE_PATHWAY,
         status: "generating",
-        message: "Generating dance frames...",
+        message: "Waiting for the fast render...",
       },
     });
 
     startTransition(async () => {
       const imageBase64 = await prepareImage(uploadedImage);
-      await Promise.all([
-        runPathway("fast", imageBase64),
-        runPathway("slow", imageBase64),
-      ]);
+      await runPathway("fast", imageBase64);
+      await runPathway("slow", imageBase64);
     });
   };
 

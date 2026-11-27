@@ -16,6 +16,8 @@
     "typecheck": "next typegen && tsc --noEmit --incremental false"
   },
   "dependencies": {
+    "@ai-sdk/gateway": "^4.0.156",
+    "@ai-sdk/google": "^4.0.128",
     "@base-ui/react": "latest",
     "@comark/react": "latest",
     "@hookform/resolvers": "latest",
@@ -37,6 +39,7 @@
     "date-fns": "latest",
     "embla-carousel-react": "latest",
     "geist": "latest",
+    "image-size": "latest",
     "input-otp": "latest",
     "lucide-react": "latest",
     "mediabunny": "latest",
@@ -48,7 +51,6 @@
     "react-hook-form": "latest",
     "react-resizable-panels": "latest",
     "recharts": "latest",
-    "sharp": "latest",
     "sonner": "latest",
     "tailwind-merge": "latest",
     "workflow": "latest",
