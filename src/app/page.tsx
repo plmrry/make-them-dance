@@ -342,9 +342,7 @@ export default function DanceGIFPage() {
           </Card>
         )}
 
-        {!uploadedImage && (
-          <TestPhoto onSelect={setUploadedImage} recentRuns={recentRuns} />
-        )}
+        <TestPhoto onSelect={setUploadedImage} recentRuns={recentRuns} />
 
         {uploadedImage && (
           <div className="space-y-6">
