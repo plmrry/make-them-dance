@@ -1,4 +1,1 @@
 minimumReleaseAge: 0
-minimumReleaseAgeExclude:
-  - lucide-react@1.82.0
-  - '@vercel/speed-insights@2.1.1'
