@@ -127,7 +127,7 @@ export default function DanceGIFPage() {
             make them dance
           </h1>
           <p className="text-muted-foreground text-pretty">
-            Upload a photo and get two looping dance videos — a fast WebM and a premium MP4.
+            Upload a photo for two six-second dance loops: a fast WebM and a premium MP4. Dance Again mixes a new routine.
           </p>
         </div>
 

@@ -11,7 +11,22 @@ export const moves = {
   robot: ['bend both elbows into right angles', 'extend the right forearm sideways', 'snap the forearm back and tilt the shoulders', 'extend the left forearm sideways'],
   hiphop: ['bounce low on the left foot', 'step right and swing the elbows across the chest', 'bounce low on the right foot', 'step left and swing the elbows back'],
   silly: ['lift the right knee and swing the left elbow', 'land in a springy crouch', 'lift the left knee and swing the right elbow', 'land and wind up for the first beat'],
+  shuffle: ['swivel both heels out with bent knees', 'slide the left foot back as the right knee lifts', 'switch feet and pump the opposite elbow', 'tap the toe forward and open the shoulders'],
+  swing: ['rock back on one heel with arms low', 'rebound onto the front foot with elbows wide', 'kick left across the body', 'draw the foot in and sweep both hands right'],
+  house: ['sink the chest and bend both knees', 'roll the chest up while stepping left', 'cross the right foot behind and reach forward', 'uncross with a light hop and open both arms'],
+  twirl: ['wind both arms across the waist', 'pivot a quarter turn and lift one arm', 'unwind to face front with arms outstretched', 'settle into a side lunge and lower the arms'],
 } as const
+
+type DanceStyle = keyof typeof moves
+
+export function planDance(style?: DanceStyle) {
+  const remaining = (Object.keys(moves) as DanceStyle[]).filter(key => key !== style)
+  const phrases: DanceStyle[] = style ? [style] : []
+  while (phrases.length < 4) {
+    phrases.push(...remaining.splice(Math.floor(Math.random() * remaining.length), 1))
+  }
+  return phrases.flatMap(phrase => [...moves[phrase]])
+}
 
 export function danceErrorMessage(error: unknown) {
   return error instanceof Error && error.message.includes('pinned inference regions')
@@ -19,18 +34,19 @@ export function danceErrorMessage(error: unknown) {
     : 'Could not render this dance. Try again or choose another reference photo.'
 }
 
-export async function renderDance(base64: string, speed: DanceSpeed, style: keyof typeof moves = 'disco') {
+export async function renderDance(base64: string, speed: DanceSpeed, poses = planDance()) {
   const original = await sharp(Buffer.from(base64, 'base64')).rotate().resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer()
-  const { data, info } = await sharp(original).resize({ width: 768, height: 768, fit: 'inside' }).jpeg().toBuffer({ resolveWithObject: true })
-  const positions = [[0, 0], [1, 0], [0, 1], [1, 1]] as const
-  const template = await sharp({ create: { width: info.width * 2, height: info.height * 2, channels: 3, background: 'white' } }).composite(positions.map(([x, y]) => ({ input: data, left: x * info.width, top: y * info.height }))).jpeg({ quality: 92 }).toBuffer()
-  const text = `Edit image 2, the four-panel template. Image 1 is the identity and scenery reference. Return one edge-to-edge 2 by 2 contact sheet, four equal panels in reading order, no gutters, borders, lettering or panel numbers. Each panel is a frame of the same continuous dance filmed from a locked tripod. Preserve every background feature in the same position, original lighting, shadows, color or monochrome treatment, crop, subject scale and lens. Edit only the dancer's pose and immediately uncovered pixels. Keep the original face, expression, hair, hat, clothing patterns, proportions and accessories recognizable in all four frames. Feet stay near the same mark, face towards camera. Beats in reading order: ${moves[style].join('; ')}. Return only the finished sheet.`
+  const { data, info } = await sharp(original).resize({ width: 384, height: 384, fit: 'inside' }).jpeg().toBuffer({ resolveWithObject: true })
+  const side = 4
+  const positions = poses.map((_, index) => [index % side, Math.floor(index / side)])
+  const template = await sharp({ create: { width: info.width * side, height: info.height * side, channels: 3, background: 'white' } }).composite(positions.map(([x, y]) => ({ input: data, left: x * info.width, top: y * info.height }))).jpeg({ quality: 92 }).toBuffer()
+  const text = `Edit image 2, the sixteen-panel template. Image 1 is the identity and scenery reference. Return one edge-to-edge 4 by 4 contact sheet, sixteen equal panels in reading order, no gutters, borders, lettering or panel numbers. Each panel is a frame of the same continuous dance filmed from a locked tripod. Preserve every background feature in the same position, original lighting, shadows, color or monochrome treatment, crop, subject scale and lens. Edit only the dancer's pose and immediately uncovered pixels. Keep the original face, expression, hair, hat, clothing patterns, proportions and accessories recognizable in every frame. Keep the dancer near the same mark. Show a distinct pose on each beat and let the final beat lead back into the first. One four-beat phrase per row, left to right: ${poses.map((pose, index) => `${index + 1}: ${pose}`).join('; ')}. Return only the finished sheet.`
   const model = models[speed]
   const sheet = (await generateText({ model: usGateway(model), providerOptions: { gateway: { inferenceRegion: { scope: 'zone', geoRegion: 'us' } } }, messages: [{ role: 'user', content: [{ type: 'file', mediaType: 'image/jpeg', data: original }, { type: 'file', mediaType: 'image/jpeg', data: template }, { type: 'text', text }] }] })).files.find(file => file.mediaType.startsWith('image/'))?.uint8Array
   if (!sheet) throw new Error('No dance sheet returned')
   const { width, height } = await sharp(sheet).metadata()
-  const tileWidth = Math.floor(width / 2)
-  const tileHeight = Math.floor(height / 2)
+  const tileWidth = Math.floor(width / side)
+  const tileHeight = Math.floor(height / side)
   return Promise.all(positions.map(async ([x, y]) => {
     const tile = await sharp(sheet).extract({ left: x * tileWidth, top: y * tileHeight, width: tileWidth, height: tileHeight }).jpeg({ quality: 90 }).toBuffer()
     return tile.toString('base64')
