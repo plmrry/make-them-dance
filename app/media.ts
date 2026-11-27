@@ -42,7 +42,7 @@ export async function framesToVideoUrl(
   frames: string[],
   format: VideoFormat,
   size = 400,
-  frameDuration = 0.32,
+  frameDuration = 0.375,
 ): Promise<{ url: string; mimeType: string }> {
   if (!videoEncodingSupported()) {
     throw new Error('This browser does not support video encoding (WebCodecs).')

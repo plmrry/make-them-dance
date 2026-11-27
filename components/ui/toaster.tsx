@@ -1,35 +1,14 @@
 'use client'
 
-import { useToast } from '@/hooks/use-toast'
-import {
-  Toast,
-  ToastClose,
-  ToastDescription,
-  ToastProvider,
-  ToastTitle,
-  ToastViewport,
-} from '@/components/ui/toast'
+import { Toast } from '@base-ui/react/toast'
+import { toastManager } from '#/hooks/use-toast'
+import type { ReactNode } from 'react'
+
+function Notifications() {
+  const { toasts } = Toast.useToastManager<{ action?: ReactNode }>()
+  return <Toast.Portal><Toast.Viewport className="fixed bottom-4 right-4 z-50 grid gap-2">{toasts.map(item => <Toast.Root key={item.id} toast={item} className="rounded-lg border bg-background p-4 shadow-lg"><Toast.Content><Toast.Title className="font-semibold" /><Toast.Description className="text-sm" />{item.data?.action}<Toast.Close aria-label="Dismiss notification">Dismiss</Toast.Close></Toast.Content></Toast.Root>)}</Toast.Viewport></Toast.Portal>
+}
 
 export function Toaster() {
-  const { toasts } = useToast()
-
-  return (
-    <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
-        return (
-          <Toast key={id} {...props}>
-            <div className="grid gap-1">
-              {title && <ToastTitle>{title}</ToastTitle>}
-              {description && (
-                <ToastDescription>{description}</ToastDescription>
-              )}
-            </div>
-            {action}
-            <ToastClose />
-          </Toast>
-        )
-      })}
-      <ToastViewport />
-    </ToastProvider>
-  )
+  return <Toast.Provider toastManager={toastManager} limit={1}><Notifications /></Toast.Provider>
 }
