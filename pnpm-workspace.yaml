@@ -1,2 +1,11 @@
-minimumReleaseAge: 0
-dangerouslyAllowAllBuilds: true
+permissions:
+  ai:
+    skills: true
+skills:
+  dirs:
+    - .agent/skills
+lockfile:
+  format: v13
+minimumReleaseAgeExclude:
+    - '@eslint/config-array@0.23.7'
+    - eslint@10.16.0

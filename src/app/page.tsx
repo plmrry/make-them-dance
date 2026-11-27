@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/app/ui/button";
+import { Card } from "@/app/ui/card";
 import {
   Download,
   Gem,
@@ -23,9 +23,9 @@ import {
   startDanceGeneration,
 } from "./actions";
 import { DanceRunList } from "./dance-run-list";
+import { DemoPhotos } from "./demo-photos";
 import { framesToVideoUrl, prepareImage } from "./media";
 import { models } from "./models";
-import { TestPhoto } from "./test-photo";
 
 type PathwayStatus = "assembling" | "done" | "error" | "generating" | "idle";
 
@@ -270,141 +270,102 @@ export default function DanceGIFPage() {
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-4xl px-4 py-8 md:py-12">
-        <div className="mb-8 text-center">
-          <h1 className="mb-3 text-4xl font-bold text-balance text-foreground md:text-6xl">
+        <div className="space-y-8 text-center">
+          <h1 className="text-4xl font-bold text-balance text-foreground md:text-6xl">
             Make Them Dance
           </h1>
-          <p className="text-pretty text-muted-foreground">
+          <h2 className="w-full text-center text-2xl font-bold">
             Upload a photo of a person. Make them dance.
-          </p>
+          </h2>
+          <h2 className="w-full text-center text-2xl font-bold">
+            Or try a demo photo
+          </h2>
         </div>
 
-        {!uploadedImage && (
-          <Card
-            aria-label="Choose a reference photo"
-            className={`group relative cursor-pointer overflow-hidden transition-all duration-300 ${
-              isDragging
-                ? "scale-[1.02] border-2 border-primary bg-primary/5"
-                : "border-2 border-dashed hover:border-primary/50 hover:bg-muted/50"
-            }`}
-            onClick={() => fileInputRef.current?.click()}
-            onDragLeave={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDrop={handleDrop}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                fileInputRef.current?.click();
-              }
-            }}
-            role="button"
-            tabIndex={0}
-          >
-            <div className="flex flex-col items-center justify-center p-12 text-center md:p-16">
-              <div
-                className={`mb-6 flex h-20 w-20 items-center justify-center rounded-2xl transition-all ${
-                  isDragging
-                    ? "scale-110 bg-primary"
-                    : "bg-muted group-hover:bg-primary/10"
-                }`}
-              >
-                <Upload
-                  className={`h-10 w-10 transition-colors ${
-                    isDragging
-                      ? "text-primary-foreground"
-                      : "text-muted-foreground group-hover:text-primary"
-                  }`}
-                />
-              </div>
-              <h3 className="mb-2 text-xl font-semibold">
-                Drop your photo here
-              </h3>
-              <p className="mb-4 text-muted-foreground">or tap to browse</p>
-              <p className="text-sm text-muted-foreground/70">
-                Supports JPG, PNG, WebP
-              </p>
-            </div>
-            <input
-              accept="image/*"
-              className="hidden"
-              onChange={(e) =>
-                e.target.files?.[0] && handleFileSelect(e.target.files[0])
-              }
-              ref={fileInputRef}
-              type="file"
-            />
-          </Card>
-        )}
+        <DemoPhotos onSelect={setUploadedImage} recentRuns={recentRuns} />
 
-        <TestPhoto onSelect={setUploadedImage} recentRuns={recentRuns} />
-
-        {uploadedImage && (
-          <div className="space-y-6">
+        <Card
+          aria-label="Choose a reference photo"
+          className={`group relative cursor-pointer overflow-hidden border-2 border-dashed border-primary/50 transition-all duration-300`}
+          onClick={() => fileInputRef.current?.click()}
+          onDragLeave={(e) => {
+            e.preventDefault();
+            setIsDragging(false);
+          }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDrop={handleDrop}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              fileInputRef.current?.click();
+            }
+          }}
+          role="button"
+          tabIndex={0}
+        >
+          <div className="flex flex-col items-center justify-center p-12 text-center md:p-16">
             <Card className="overflow-hidden">
               <div className="relative mx-auto aspect-square max-w-sm bg-muted">
-                <img
-                  alt="Selected dance reference"
-                  className="h-full w-full object-contain"
-                  src={uploadedImage}
-                />
+                {uploadedImage ? (
+                  <img
+                    className="h-full w-full object-contain"
+                    src={uploadedImage}
+                  />
+                ) : (
+                  <h3 className="mb-2 text-xl font-semibold">Add a photo</h3>
+                )}
               </div>
             </Card>
-
-            {(hasResults ||
-              isPending ||
-              pathways.fast.status === "error" ||
-              pathways.slow.status === "error") && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {(["fast", "slow"] as DanceSpeed[]).map((speed) => (
-                  <PathwayCard
-                    key={speed}
-                    pathway={pathways[speed]}
-                    speed={speed}
-                  />
-                ))}
-              </div>
-            )}
-
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button
-                className="flex-1 py-6 text-lg font-semibold"
-                disabled={isPending}
-                onClick={makeThemDance}
-                size="lg"
-              >
-                {isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Making them dance...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="mr-2 h-5 w-5" />
-                    {hasResults ? "Dance Again" : "Make Me Dance!"}
-                  </>
-                )}
-              </Button>
-              <Button
-                className="bg-transparent py-6"
-                disabled={isPending}
-                onClick={reset}
-                size="lg"
-                variant="outline"
-              >
-                <RotateCcw className="mr-2 h-5 w-5" />
-                New Photo
-              </Button>
-            </div>
           </div>
-        )}
+          <input
+            accept="image/*"
+            className="hidden"
+            onChange={(e) =>
+              e.target.files?.[0] && handleFileSelect(e.target.files[0])
+            }
+            ref={fileInputRef}
+            type="file"
+          />
+        </Card>
+
+        <div className="space-y-6">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button
+              className="flex-1 py-6 text-lg font-semibold"
+              disabled={isPending}
+              onClick={makeThemDance}
+              size="lg"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Making them dance...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-5 w-5" />
+                  {hasResults ? "Dance Again" : "Make Me Dance!"}
+                </>
+              )}
+            </Button>
+            <Button
+              className="bg-transparent py-6"
+              disabled={isPending}
+              onClick={reset}
+              size="lg"
+              variant="outline"
+            >
+              <RotateCcw className="mr-2 h-5 w-5" />
+              New Photo
+            </Button>
+          </div>
+        </div>
 
         <DanceRunList emptyMessage="No recent runs yet." runs={latestRuns} />
+
         {latestLogs && (
           <section aria-labelledby="workflow-logs" className="mt-6 space-y-2">
             <h2 className="text-sm font-semibold" id="workflow-logs">
@@ -421,6 +382,21 @@ export default function DanceGIFPage() {
                 : "Waiting for workflow logs…"}
             </pre>
           </section>
+        )}
+
+        {(hasResults ||
+          isPending ||
+          pathways.fast.status === "error" ||
+          pathways.slow.status === "error") && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {(["fast", "slow"] as DanceSpeed[]).map((speed) => (
+              <PathwayCard
+                key={speed}
+                pathway={pathways[speed]}
+                speed={speed}
+              />
+            ))}
+          </div>
         )}
       </div>
     </main>

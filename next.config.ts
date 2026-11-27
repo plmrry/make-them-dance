@@ -16,11 +16,6 @@ const ContentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  experimental: {
-    serverActions: {
-      bodySizeLimit: "8mb",
-    },
-  },
   async headers() {
     return [
       {
@@ -36,9 +31,6 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
       },
     ];
-  },
-  images: {
-    unoptimized: true,
   },
   partialPrefetching: true,
   typescript: {

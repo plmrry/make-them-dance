@@ -67,11 +67,10 @@
     "tailwindcss": "latest",
     "ts-morph": "latest",
     "turbo": "latest",
-    "tw-animate-css": "latest",
     "typescript": "latest"
   },
   "engines": {
     "node": "26.x"
   },
-  "packageManager": "pnpm@12.18.0"
+  "packageManager": "pnpm@12.23.0"
 }
