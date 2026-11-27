@@ -1,8 +1,8 @@
-import { generateText } from "ai";
+import { streamText } from "ai";
 import * as d3 from "d3";
 import { imageSize } from "image-size";
 import type { DanceSpeed } from "./models";
-import { models } from "./models";
+import { models, reasoning } from "./models";
 
 const moves = {
   disco: [
@@ -77,6 +77,7 @@ export async function renderDanceFrame(
   base64: string,
   speed: DanceSpeed,
   pose: string,
+  writeLog: (line: string) => Promise<void>,
 ) {
   const original = Buffer.from(base64, "base64");
   const { width, height } = imageSize(original);
@@ -84,7 +85,7 @@ export async function renderDanceFrame(
   if (width < 1 || height < 1 || width * height > maxInputPixels) {
     throw new Error("Image dimensions are out of range");
   }
-  const { files } = await generateText({
+  const result = streamText({
     model: models[speed],
     instructions: [
       "Keep the entire dancer in view, with room around their head, hands, and feet.",
@@ -93,9 +94,10 @@ export async function renderDanceFrame(
     ].join(" "),
     providerOptions: {
       gateway: {
-        order: ["google", "vertex"],
+        sort: "ttft",
       },
     },
+    reasoning: reasoning[speed],
     prompt: [
       {
         role: "user",
@@ -108,7 +110,50 @@ export async function renderDanceFrame(
         ],
       },
     ],
+    onLanguageModelCallStart({ callId, provider, modelId }) {
+      return writeLog(
+        `onLanguageModelCallStart ${provider} ${modelId} (${callId})`,
+      );
+    },
+    onLanguageModelCallEnd({ callId, modelId, finishReason, performance }) {
+      return writeLog(
+        `onLanguageModelCallEnd ${modelId} (${callId}) · ${finishReason} · ${Math.round(performance.responseTimeMs)} ms`,
+      );
+    },
   });
+  let streamError: Error | undefined;
+  for await (const part of result.fullStream) {
+    let detail: string | undefined;
+    switch (part.type) {
+      case "text-delta":
+      case "reasoning-delta":
+        detail = part.text;
+        break;
+      case "file":
+      case "reasoning-file":
+        detail = part.file.mediaType;
+        break;
+      case "finish":
+      case "finish-step":
+        detail = part.finishReason;
+        break;
+      case "error":
+        streamError =
+          part.error instanceof Error
+            ? part.error
+            : new Error(String(part.error));
+        detail = streamError.message;
+        break;
+      case "abort":
+        streamError = new Error(part.reason ?? "Model stream aborted");
+        detail = streamError.message;
+        break;
+    }
+    await writeLog(detail === undefined ? part.type : `${part.type} ${detail}`);
+  }
+  if (streamError) throw streamError;
+
+  const files = await result.files;
   const image = files.find((file) => file.mediaType.startsWith("image/"));
   if (!image) throw new Error("No dance frame returned");
   return { base64: image.base64, mediaType: image.mediaType };

@@ -2,7 +2,12 @@
 
 import type { DanceJobReference } from "./dance-job";
 import type { DanceSpeed } from "./models";
-import { listRecentDanceJobs, readDanceJob, startDanceJob } from "./dance-job";
+import {
+  listRecentDanceJobs,
+  readDanceJob,
+  readDanceLogs,
+  startDanceJob,
+} from "./dance-job";
 import { models } from "./models";
 
 export async function startDanceGeneration(
@@ -51,4 +56,12 @@ export async function getRecentDanceRuns(jobs: DanceJobReference[]) {
   } catch {
     return null;
   }
+}
+
+export async function getDanceLogs(
+  runId: string,
+  token: string,
+  startIndex: number,
+) {
+  return readDanceLogs(runId, token, startIndex);
 }

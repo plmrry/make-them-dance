@@ -1,6 +1,5 @@
+import type { NextConfig } from "next";
 import { withWorkflow } from "workflow/next";
-
-/** @type {import('next').NextConfig} */
 
 const ContentSecurityPolicy = [
   "default-src 'self'",
@@ -15,7 +14,7 @@ const ContentSecurityPolicy = [
   "form-action 'self'",
 ].join("; ");
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   typescript: {

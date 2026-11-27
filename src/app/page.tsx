@@ -18,6 +18,7 @@ import type { VideoFormat } from "./media";
 import type { DanceSpeed } from "./models";
 import {
   getDanceGeneration,
+  getDanceLogs,
   getRecentDanceRuns,
   startDanceGeneration,
 } from "./actions";
@@ -79,6 +80,11 @@ export default function DanceGIFPage() {
   const [recentRuns, setRecentRuns] = useState<
     Record<string, RecentDanceRun[]>
   >({});
+  const [latestLogs, setLatestLogs] = useState<{
+    runId: string;
+    speed: DanceSpeed;
+    lines: string[];
+  } | null>(null);
   const jobsByPhoto = useRef(
     new Map<string, (DanceJobReference & { speed: DanceSpeed })[]>(),
   );
@@ -126,6 +132,27 @@ export default function DanceGIFPage() {
       const job = await startDanceGeneration(imageBase64, speed);
       if ("error" in job) throw new Error(job.error);
       const { runId, token } = job;
+      setLatestLogs({ runId, speed, lines: [] });
+      let logIndex = 0;
+      const updateLogs = async () => {
+        let hasMore = false;
+        do {
+          const batch = await getDanceLogs(runId, token, logIndex).catch(
+            () => null,
+          );
+          if (!batch) return;
+          const { lines } = batch;
+          if (lines.length > 0) {
+            logIndex += lines.length;
+            setLatestLogs((previous) =>
+              previous?.runId === runId
+                ? { ...previous, lines: [...previous.lines, ...lines] }
+                : previous,
+            );
+          }
+          hasMore = batch.hasMore;
+        } while (hasMore);
+      };
       const jobs = [
         { runId, token, speed },
         ...(jobsByPhoto.current.get(photo) ?? []),
@@ -144,7 +171,12 @@ export default function DanceGIFPage() {
       }));
 
       let displayedStatus: RecentDanceRun["status"] = "pending";
-      let result = await getDanceGeneration(runId, token);
+      const readProgress = async () => {
+        const result = await getDanceGeneration(runId, token);
+        await updateLogs();
+        return result;
+      };
+      let result = await readProgress();
       while (result.status === "pending" || result.status === "running") {
         const { status } = result;
         if (status !== displayedStatus) {
@@ -157,7 +189,7 @@ export default function DanceGIFPage() {
           }));
         }
         await new Promise<void>((resolve) => setTimeout(resolve, 2_000));
-        result = await getDanceGeneration(runId, token);
+        result = await readProgress();
       }
       if (result.status !== "completed") {
         throw new Error(result.error ?? "Could not render this dance.");
@@ -375,6 +407,23 @@ export default function DanceGIFPage() {
         )}
 
         <DanceRunList runs={latestRuns} emptyMessage="No recent runs yet." />
+        {latestLogs && (
+          <section aria-labelledby="workflow-logs" className="mt-6 space-y-2">
+            <h2 id="workflow-logs" className="text-sm font-semibold">
+              Workflow logs · {PATHWAY_META[latestLogs.speed].label}
+            </h2>
+            <pre
+              key={latestLogs.runId}
+              aria-labelledby="workflow-logs"
+              tabIndex={0}
+              className="h-64 overflow-y-auto rounded-lg border bg-muted p-4 font-mono text-xs break-words whitespace-pre-wrap"
+            >
+              {latestLogs.lines.length > 0
+                ? latestLogs.lines.join("\n")
+                : "Waiting for workflow logs…"}
+            </pre>
+          </section>
+        )}
       </div>
     </main>
   );

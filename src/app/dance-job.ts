@@ -5,7 +5,7 @@ import { getWorld } from "workflow/runtime";
 import type { DanceFrame } from "./dance-workflow";
 import type { DanceSpeed } from "./models";
 import { planDance } from "./dance-renderer";
-import { danceWorkflow } from "./dance-workflow";
+import { DANCE_LOG_STREAM, danceWorkflow } from "./dance-workflow";
 
 export type DanceJobReference = { runId: string; token: string };
 
@@ -54,6 +54,33 @@ export async function listRecentDanceJobs(jobs: DanceJobReference[]) {
 export type DanceJobSummary = Awaited<
   ReturnType<typeof listRecentDanceJobs>
 >[number];
+
+export async function readDanceLogs(
+  runId: string,
+  token: string,
+  startIndex: number,
+) {
+  if (!Number.isSafeInteger(startIndex) || startIndex < 0) return null;
+  if (!(await findDanceJob(runId, token))) return null;
+
+  const stream = getRun(runId).getReadable<string>({
+    namespace: DANCE_LOG_STREAM,
+    startIndex,
+  });
+  const tailIndex = await stream.getTailIndex();
+  const limit = Math.min(tailIndex - startIndex + 1, 250);
+  const lines: string[] = [];
+  if (limit > 0) {
+    for await (const line of stream) {
+      lines.push(line);
+      if (lines.length === limit) break;
+    }
+  }
+  return {
+    lines,
+    hasMore: lines.length > 0 && startIndex + lines.length <= tailIndex,
+  };
+}
 
 export async function readDanceJob(runId: string, token: string) {
   const details = await findDanceJob(runId, token);
