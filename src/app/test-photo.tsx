@@ -25,14 +25,14 @@ export function TestPhoto({ onSelect }: { onSelect: (photo: string) => void }) {
       <h2 id="demo-photos" className="mb-3 text-sm font-medium">
         Or try a demo photo
       </h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="flex flex-col gap-3">
         {photos.map((photo) => (
           <button
             key={photo.file}
             type="button"
             aria-label={`Use ${photo.title.toLowerCase()}`}
             onClick={() => onSelect(photo.file)}
-            className="flex items-center gap-4 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4"
+            className="flex cursor-pointer items-center gap-4 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             <img
               src={photo.src}
