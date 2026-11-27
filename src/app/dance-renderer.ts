@@ -77,9 +77,13 @@ export const moves = {
 
 type DanceStyle = keyof typeof moves;
 
-export function planDance() {
-  const allMoves = Object.keys(moves) as DanceStyle[];
-  return d3.shuffler(d3.randomLcg())(allMoves);
+export function planDance(style?: DanceStyle) {
+  const remaining = (Object.keys(moves) as DanceStyle[]).filter(
+    (key) => key !== style,
+  );
+  const phrases = d3.shuffler(d3.randomLcg())(remaining);
+  if (style) phrases.unshift(style);
+  return phrases.slice(0, 4).flatMap((phrase) => [...moves[phrase]]);
 }
 
 export function danceErrorMessage(error: unknown) {
@@ -130,7 +134,7 @@ export async function renderDance(
     )
     .jpeg({ quality: 92 })
     .toBuffer();
-  const text = `Edit image 2, the sixteen-panel template. Image 1 is the identity and scenery reference. Return one edge-to-edge 4 by 4 contact sheet, sixteen equal panels in reading order, no gutters, borders, lettering or panel numbers. Each panel is a frame of the same continuous dance filmed from a locked tripod. Preserve every background feature in the same position, original lighting, shadows, color or monochrome treatment, crop, subject scale and lens. Edit only the dancer's pose and immediately uncovered pixels. Keep the original face, expression, hair, hat, clothing patterns, proportions and accessories recognizable in every frame. Keep the dancer near the same mark. Show a distinct pose on each beat and let the final beat lead back into the first. One four-beat phrase per row, left to right: ${poses.map((pose, index) => `${index + 1}: ${pose}`).join("; ")}. Return only the finished sheet.`;
+  const text = `Edit image 2, the sixteen-panel template. Image 1 is the identity and scenery reference. Return one edge-to-edge 4 by 4 contact sheet, sixteen equal panels in reading order, no gutters, borders, lettering or panel numbers. Each panel is a frame of the same continuous dance filmed from a locked tripod. Choose one wide shot that fits the tallest and widest poses in the sequence. In every panel, keep the dancer's entire body inside that panel, with visible space beyond the head, raised fingertips, extended limbs and feet, even during jumps and splits. If the reference is tightly cropped, extend the scene and complete the figure naturally rather than copying the crop. Use the same framing and subject scale for all sixteen panels; do not pan or zoom between beats. Keep the background fixed and preserve the original lighting, shadows and color or monochrome treatment. Keep the original face, expression, hair, hat, clothing patterns, proportions and accessories recognizable in every frame. Keep the dancer near the same mark. Show a distinct pose on each beat and let the final beat lead back into the first. One four-beat phrase per row, left to right: ${poses.map((pose, index) => `${index + 1}: ${pose}`).join("; ")}. Return only the finished sheet.`;
   const model = models[speed];
   const sheet = (
     await generateText({

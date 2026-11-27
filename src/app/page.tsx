@@ -171,11 +171,10 @@ export default function DanceGIFPage() {
       <div className="mx-auto max-w-4xl px-4 py-8 md:py-12">
         <div className="mb-8 text-center">
           <h1 className="mb-3 text-4xl font-bold text-balance text-foreground md:text-6xl">
-            make them dance
+            Make Them Dance
           </h1>
           <p className="text-pretty text-muted-foreground">
-            Upload a photo for two six-second dance loops: a fast WebM and a
-            premium MP4. Dance Again mixes a new routine.
+            Upload a photo of a person. Make them dance.
           </p>
         </div>
 
