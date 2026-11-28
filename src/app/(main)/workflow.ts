@@ -1,8 +1,13 @@
 import { WorkflowAgent } from "@ai-sdk/workflow";
-import { get, put } from "@vercel/blob";
+import { BlobNotFoundError, get, head, put } from "@vercel/blob";
 import { Drive, Sandbox } from "@vercel/sandbox";
 import { format } from "d3";
-import { FatalError, getWorkflowMetadata, getWritable } from "workflow";
+import {
+  FatalError,
+  getStepMetadata,
+  getWorkflowMetadata,
+  getWritable,
+} from "workflow";
 import { planDance } from "./dance-moves";
 import debug from "./debug";
 
@@ -22,6 +27,7 @@ Return one edited image.
 });
 
 export type WorkflowLogEntry = { message: string; timestamp: string };
+export type WorkflowFrame = { frameNumber: number } & WorkflowLogEntry;
 export type WorkflowLogCategory = "Agent" | "Sandbox" | "Step" | "Workflow";
 export type WorkflowLog = [
   timestamp: string,
@@ -29,7 +35,17 @@ export type WorkflowLog = [
   message: string,
 ];
 type DanceImage = { data: Uint8Array; mediaType: string };
-type OutputFormat = "gif" | "mp4" | "webm";
+const frameCount = 16;
+const outputFormats = ["gif", "mp4", "webm"] as const;
+type OutputFormat = (typeof outputFormats)[number];
+type RecordResults<Id extends number | string> = {
+  failures: { error: string; id: Id }[];
+  successes: { id: Id; value: string }[];
+};
+type DanceResult = {
+  frames: RecordResults<number>;
+  outputs: RecordResults<OutputFormat>;
+} & Partial<Record<OutputFormat, string>>;
 const outputLabels: Record<OutputFormat, string> = {
   gif: "GIF",
   mp4: "MP4",
@@ -38,7 +54,7 @@ const outputLabels: Record<OutputFormat, string> = {
 
 export async function makeThemDanceWorkflow(imageUrl: string) {
   "use workflow";
-  let outputs: Record<OutputFormat, string>;
+  let result: DanceResult;
   try {
     await logStep(
       "Workflow",
@@ -46,25 +62,65 @@ export async function makeThemDanceWorkflow(imageUrl: string) {
       getWorkflowMetadata().workflowStartedAt,
     );
     await writeOriginalImageStep(imageUrl);
-    const moves = planDance();
-    const image = await fetchImageStep(imageUrl);
-    const frameUrls: string[] = [];
-    for (const [index, move] of moves.entries()) {
-      frameUrls.push(await runAgentStep(image, move, index + 1));
+    await logStep("Step", "Downloading image.");
+    const frameRecords = planDance().map((move, index) => ({
+      id: index + 1,
+      move,
+    }));
+    const frames = await settleRecords(frameRecords, ({ id, move }) =>
+      runAgentStep(imageUrl, move, id),
+    );
+
+    let outputs: DanceResult["outputs"] = { failures: [], successes: [] };
+    if (frames.failures.length === 0) {
+      const sandbox = await prepareSandboxStep();
+      const frameUrls = frames.successes.map(({ value }) => value);
+      const framePaths = await writeImagesToDriveStep(
+        sandbox,
+        imageUrl,
+        frameUrls,
+      );
+      outputs = await settleRecords(
+        outputFormats.map((id) => ({ id })),
+        ({ id }) => renderOutputStep(sandbox, framePaths, id),
+      );
+    } else {
+      await logStep("Workflow", "Skipped rendering because frames failed.");
     }
-    const sandbox = await prepareSandboxStep();
-    const framePaths = await writeImagesToDriveStep(sandbox, image, frameUrls);
-    const gif = await renderOutputStep(sandbox, framePaths, "gif");
-    const mp4 = await renderOutputStep(sandbox, framePaths, "mp4");
-    const webm = await renderOutputStep(sandbox, framePaths, "webm");
-    await logStep("Workflow", "Complete.");
-    outputs = { gif, mp4, webm };
+
+    const outputUrls: Partial<Record<OutputFormat, string>> = {};
+    for (const { id, value } of outputs.successes) outputUrls[id] = value;
+    const failureCount = frames.failures.length + outputs.failures.length;
+    await logStep(
+      "Workflow",
+      failureCount > 0
+        ? `Completed with ${failureCount} failed ${failureCount === 1 ? "record" : "records"}.`
+        : "Complete.",
+    );
+    result = { ...outputUrls, frames, outputs };
   } catch (error) {
     await closeLogStep().catch(() => {});
     throw error;
   }
   await closeLogStep();
-  return outputs;
+  return result;
+}
+
+async function settleRecords<Record extends { id: number | string }>(
+  records: readonly Record[],
+  processRecord: (record: Record) => Promise<string>,
+): Promise<RecordResults<Record["id"]>> {
+  const results: RecordResults<Record["id"]> = { failures: [], successes: [] };
+  const outcomes = await Promise.allSettled(records.map(processRecord));
+  for (const [index, outcome] of outcomes.entries()) {
+    const { id } = records[index];
+    if (outcome.status === "fulfilled") {
+      results.successes.push({ id, value: outcome.value });
+    } else {
+      results.failures.push({ error: getErrorMessage(outcome.reason), id });
+    }
+  }
+  return results;
 }
 
 async function logStep(
@@ -92,14 +148,6 @@ async function writeOriginalImageStep(imageUrl: string) {
   });
 }
 
-async function fetchImageStep(imageUrl: string) {
-  "use step";
-  return withStepErrorLogging("Step", "Downloading image", async () => {
-    await writeWorkflowLog("Step", "Downloading image.");
-    return fetchImage(imageUrl);
-  });
-}
-
 async function fetchImage(imageUrl: string): Promise<DanceImage> {
   const result = await get(imageUrl, { access: "public" });
   if (result?.statusCode !== 200) {
@@ -112,8 +160,31 @@ async function fetchImage(imageUrl: string): Promise<DanceImage> {
   };
 }
 
+async function findArtifactUrl(pathname: string) {
+  try {
+    return (await head(pathname)).url;
+  } catch (error) {
+    if (error instanceof BlobNotFoundError) return undefined;
+    throw error;
+  }
+}
+
+async function saveArtifact(
+  pathname: string,
+  data: Buffer,
+  contentType: string,
+) {
+  try {
+    return (await put(pathname, data, { access: "public", contentType })).url;
+  } catch (error) {
+    const existingUrl = await findArtifactUrl(pathname).catch(() => undefined);
+    if (existingUrl) return existingUrl;
+    throw error;
+  }
+}
+
 async function runAgentStep(
-  image: DanceImage,
+  imageUrl: string,
   move: string,
   frameNumber: number,
 ) {
@@ -123,95 +194,103 @@ async function runAgentStep(
     "Step",
     `Creating image ${imageNumber}`,
     async () => {
+      const { workflowRunId } = getWorkflowMetadata();
+      const pathname = `dance-frames/${workflowRunId}/${frameNumber}`;
+      let url = await findArtifactUrl(pathname);
       const writer = getWritable<string>({
         namespace: "logs",
       }).getWriter();
 
       try {
-        const result = await agent.generate({
-          messages: [
-            {
-              content: [
-                {
-                  text: `Edit the photo to show this dance move: ${move}.`,
-                  type: "text",
-                },
-                { data: image.data, mediaType: image.mediaType, type: "file" },
-              ],
-              role: "user",
+        if (!url) {
+          const image = await fetchImage(imageUrl);
+          const result = await agent.generate({
+            messages: [
+              {
+                content: [
+                  {
+                    text: `Edit the photo to show this dance move: ${move}.`,
+                    type: "text",
+                  },
+                  {
+                    data: image.data,
+                    mediaType: image.mediaType,
+                    type: "file",
+                  },
+                ],
+                role: "user",
+              },
+            ],
+            onEnd() {
+              return writeLog(
+                writer,
+                "Agent",
+                `Finished work on image ${imageNumber}.`,
+              );
             },
-          ],
-          onEnd() {
-            return writeLog(
-              writer,
-              "Agent",
-              `Finished work on image ${imageNumber}.`,
+            onStart() {
+              return writeLog(
+                writer,
+                "Agent",
+                `Started work on image ${imageNumber}.`,
+              );
+            },
+            onStepEnd() {
+              return writeLog(writer, "Agent", `Created image ${imageNumber}.`);
+            },
+            onStepStart() {
+              return writeLog(
+                writer,
+                "Agent",
+                `Started creating image ${imageNumber}.`,
+              );
+            },
+            onToolExecutionEnd({ durationMs, success, toolCall }) {
+              return writeLog(
+                writer,
+                "Agent",
+                `Tool ${toolCall.toolName} finished for image ${imageNumber} (success: ${success}, duration: ${durationMs} ms).`,
+              );
+            },
+            onToolExecutionStart({ toolCall }) {
+              return writeLog(
+                writer,
+                "Agent",
+                `Calling tool ${toolCall.toolName} for image ${imageNumber}.`,
+              );
+            },
+          });
+          const frame = result.files.find((file) =>
+            file.mediaType.startsWith("image/"),
+          );
+          if (!frame) {
+            throw new Error(
+              `No image returned for dance frame ${frameNumber}.`,
             );
-          },
-          onStart() {
-            return writeLog(
-              writer,
-              "Agent",
-              `Started work on image ${imageNumber}.`,
-            );
-          },
-          onStepEnd() {
-            return writeLog(writer, "Agent", `Created image ${imageNumber}.`);
-          },
-          onStepStart() {
-            return writeLog(
-              writer,
-              "Agent",
-              `Started creating image ${imageNumber}.`,
-            );
-          },
-          onToolExecutionEnd({ durationMs, success, toolCall }) {
-            return writeLog(
-              writer,
-              "Agent",
-              `Tool ${toolCall.toolName} finished for image ${imageNumber} (success: ${success}, duration: ${durationMs} ms).`,
-            );
-          },
-          onToolExecutionStart({ toolCall }) {
-            return writeLog(
-              writer,
-              "Agent",
-              `Calling tool ${toolCall.toolName} for image ${imageNumber}.`,
-            );
-          },
-        });
-        const frame = result.files.find((file) =>
-          file.mediaType.startsWith("image/"),
-        );
-        if (!frame) {
-          throw new Error(`No image returned for dance frame ${frameNumber}.`);
-        }
+          }
 
-        const { workflowRunId } = getWorkflowMetadata();
-        await writeLog(writer, "Step", `Uploading image ${imageNumber}.`);
-        const blob = await put(
-          `dance-frames/${workflowRunId}/${frameNumber}`,
-          Buffer.from(frame.uint8Array),
-          {
-            access: "public",
-            allowOverwrite: true,
-            contentType: frame.mediaType,
-          },
-        );
-        await writeLog(writer, "Step", `Uploaded image ${imageNumber}.`);
-        const frameWriter = getWritable<WorkflowLogEntry>({
+          await writeLog(writer, "Step", `Uploading image ${imageNumber}.`);
+          url = await saveArtifact(
+            pathname,
+            Buffer.from(frame.uint8Array),
+            frame.mediaType,
+          );
+          await writeLog(writer, "Step", `Uploaded image ${imageNumber}.`);
+        }
+        const frameWriter = getWritable<WorkflowFrame>({
           namespace: "frames",
         }).getWriter();
         try {
-          debug(blob.url);
+          debug(url);
           await frameWriter.write({
-            message: blob.url,
+            frameNumber,
+            message: url,
             timestamp: new Date().toISOString(),
           });
         } finally {
           frameWriter.releaseLock();
         }
-        return blob.url;
+        return url;
       } finally {
         writer.releaseLock();
       }
@@ -263,7 +342,7 @@ async function prepareSandboxStep() {
 
 async function writeImagesToDriveStep(
   sandbox: Sandbox,
-  originalImage: DanceImage,
+  imageUrl: string,
   frameUrls: string[],
 ) {
   "use step";
@@ -286,7 +365,7 @@ async function writeImagesToDriveStep(
 
       await writeWorkflowLog("Sandbox", "Writing images to drive.");
       await sandbox.fs.mkdir(directory, { recursive: true });
-      await writeImage("original", originalImage);
+      await writeImage("original", await fetchImage(imageUrl));
       const framePaths: string[] = [];
       for (const [index, frameUrl] of frameUrls.entries()) {
         const number = String(index + 1).padStart(2, "0");
@@ -311,7 +390,6 @@ async function renderOutputStep(
     "Sandbox",
     `${logPrefix} Rendering output`,
     async () => {
-      const frameCount = 16;
       const durationSeconds = 5;
       if (framePaths.length !== frameCount) {
         throw new Error(
@@ -321,77 +399,78 @@ async function renderOutputStep(
 
       const { workflowRunId } = getWorkflowMetadata();
       const filename = `dance.${format}`;
-      const outputPath = `/data/${workflowRunId}/${filename}`;
-      const frameRate = `${frameCount}/${durationSeconds}`;
-      const frameDuration = `${durationSeconds}/${frameCount}`;
-      const frameSize = 720;
-      const normalizeFrame = [
-        "trim=end_frame=1",
-        "setpts=0",
-        `scale=${frameSize}:${frameSize}:force_original_aspect_ratio=decrease`,
-        `pad=${frameSize}:${frameSize}:(ow-iw)/2:(oh-ih)/2`,
-        "setsar=1",
-        "format=rgb24",
-      ].join(",");
-      const frameFilters = framePaths.map(
-        (_, index) => `[${index}:v]${normalizeFrame}[frame${index}]`,
-      );
-      const frameInputs = framePaths
-        .map((_, index) => `[frame${index}]`)
-        .join("");
-      const timeline = [
-        ...frameFilters,
-        `${frameInputs}concat=n=${frameCount},settb=${frameDuration},setpts=N`,
-      ].join(";");
-      const inputArgs = framePaths.flatMap((path) => ["-i", path]);
-      const config = getFfmpegConfig(format, {
-        durationSeconds,
-        frameCount,
-        frameRate,
-        timeline,
-      });
-
-      await writeWorkflowLog("Sandbox", `${logPrefix} Encoding.`);
-      const command = await sandbox.runCommand("ffmpeg", [
-        "-loglevel",
-        "error",
-        "-nostdin",
-        "-y",
-        ...inputArgs,
-        "-filter_complex_threads",
-        "1",
-        "-filter_complex",
-        config.filters,
-        "-an",
-        ...config.args,
-        outputPath,
-      ]);
-      if (command.exitCode !== 0) {
-        throw new Error(
-          `FFmpeg failed (exit ${command.exitCode}): ${(await command.stderr()).trim()}`,
+      const pathname = `dance-output/${workflowRunId}/${filename}`;
+      let url = await findArtifactUrl(pathname);
+      if (!url) {
+        const { attempt, stepId } = getStepMetadata();
+        const outputPath = `/tmp/${workflowRunId}-${stepId}-${attempt}.${format}`;
+        const frameRate = `${frameCount}/${durationSeconds}`;
+        const frameDuration = `${durationSeconds}/${frameCount}`;
+        const frameSize = 720;
+        const normalizeFrame = [
+          "trim=end_frame=1",
+          "setpts=0",
+          `scale=${frameSize}:${frameSize}:force_original_aspect_ratio=decrease`,
+          `pad=${frameSize}:${frameSize}:(ow-iw)/2:(oh-ih)/2`,
+          "setsar=1",
+          "format=rgb24",
+        ].join(",");
+        const frameFilters = framePaths.map(
+          (_, index) => `[${index}:v]${normalizeFrame}[frame${index}]`,
         );
-      }
+        const frameInputs = framePaths
+          .map((_, index) => `[frame${index}]`)
+          .join("");
+        const timeline = [
+          ...frameFilters,
+          `${frameInputs}concat=n=${frameCount},settb=${frameDuration},setpts=N`,
+        ].join(";");
+        const inputArgs = framePaths.flatMap((path) => ["-i", path]);
+        const config = getFfmpegConfig(format, {
+          durationSeconds,
+          frameCount,
+          frameRate,
+          timeline,
+        });
 
-      await writeWorkflowLog("Sandbox", `${logPrefix} Uploading.`);
-      const data = await sandbox.fs.readFile(outputPath);
-      const blob = await put(
-        `dance-output/${workflowRunId}/${filename}`,
-        data,
-        {
-          access: "public",
-          allowOverwrite: true,
-          contentType: config.contentType,
-        },
-      );
+        try {
+          await writeWorkflowLog("Sandbox", `${logPrefix} Encoding.`);
+          const command = await sandbox.runCommand("ffmpeg", [
+            "-loglevel",
+            "error",
+            "-nostdin",
+            "-y",
+            ...inputArgs,
+            "-filter_complex_threads",
+            "1",
+            "-filter_complex",
+            config.filters,
+            "-an",
+            ...config.args,
+            outputPath,
+          ]);
+          if (command.exitCode !== 0) {
+            throw new Error(
+              `FFmpeg failed (exit ${command.exitCode}): ${(await command.stderr()).trim()}`,
+            );
+          }
+
+          await writeWorkflowLog("Sandbox", `${logPrefix} Uploading.`);
+          const data = await sandbox.fs.readFile(outputPath);
+          url = await saveArtifact(pathname, data, config.contentType);
+        } finally {
+          await sandbox.fs.rm(outputPath, { force: true }).catch(() => {});
+        }
+      }
 
       const writer = getWritable<string>({ namespace: "output" }).getWriter();
       try {
-        await writer.write(blob.url);
+        await writer.write(url);
       } finally {
         writer.releaseLock();
       }
       await writeWorkflowLog("Sandbox", `${logPrefix} Uploaded.`);
-      return blob.url;
+      return url;
     },
   );
 }
@@ -482,13 +561,7 @@ async function logStepFailure(
   operation: string,
   error: unknown,
 ) {
-  const reason =
-    error instanceof Error
-      ? error.message
-      : typeof error === "string"
-        ? error
-        : "Unknown error";
-  const message = `${operation} failed: ${reason}`;
+  const message = `${operation} failed: ${getErrorMessage(error)}`;
 
   try {
     await writeWorkflowLog(category, message);
@@ -496,6 +569,19 @@ async function logStepFailure(
     console.error(message, logError);
   }
   return new FatalError(message);
+}
+
+function getErrorMessage(error: unknown) {
+  if (typeof error === "string") return error;
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+  return "Unknown error";
 }
 
 async function withStepErrorLogging<T>(

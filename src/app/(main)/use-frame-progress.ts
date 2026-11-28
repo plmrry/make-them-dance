@@ -3,8 +3,11 @@
 import React from "react";
 
 export const frameCount = 16;
-type FrameProgress = { done: boolean; frames: readonly string[] };
-const emptyProgress: FrameProgress = { done: false, frames: [] };
+type FrameProgress = { done: boolean; frames: readonly (string | undefined)[] };
+const emptyProgress: FrameProgress = {
+  done: false,
+  frames: Array.from({ length: frameCount }, () => undefined),
+};
 
 function createFrameSource(runId?: string) {
   let progress = emptyProgress;
@@ -18,11 +21,26 @@ function createFrameSource(runId?: string) {
         `/run/${encodeURIComponent(runId)}/frames`,
       );
       events.addEventListener("message", (event: MessageEvent<string>) => {
-        const url: string = JSON.parse(event.data);
-        if (progress.done || progress.frames.includes(url)) return;
+        if (progress.done) return;
 
-        const frames = [...progress.frames, url];
-        progress = { done: frames.length === frameCount, frames };
+        const entry: unknown = JSON.parse(event.data);
+        if (!Array.isArray(entry)) return;
+        const [frameNumber, url] = entry;
+        if (
+          typeof frameNumber !== "number" ||
+          !Number.isInteger(frameNumber) ||
+          frameNumber < 1 ||
+          frameNumber > frameCount ||
+          typeof url !== "string" ||
+          !url
+        )
+          return;
+
+        const index = frameNumber - 1;
+        if (progress.frames[index]) return;
+
+        const frames = progress.frames.with(index, url);
+        progress = { done: frames.every(Boolean), frames };
         if (progress.done) events.close();
         onChange();
       });
@@ -53,7 +71,7 @@ export function useFrameProgress(runId?: string) {
     () => emptyProgress,
   );
   return {
-    complete: progress.frames.length === frameCount,
+    complete: progress.frames.every(Boolean),
     frames: progress.frames,
     pending: Boolean(runId) && !progress.done,
   };

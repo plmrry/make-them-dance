@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import * as d3 from "d3";
 import { getRun } from "workflow/api";
 
-type WorkflowEventData = readonly string[] | string;
+type WorkflowEventData = readonly (number | string)[] | string;
 const recentStartIndex = -500;
 
 export async function streamWorkflowEvents<T>(
@@ -12,6 +12,7 @@ export async function streamWorkflowEvents<T>(
   format: (
     entry: T,
     run: ReturnType<typeof getRun>,
+    offset: number,
   ) => Promise<WorkflowEventData> | WorkflowEventData,
 ) {
   const run = getRun(runId);
@@ -35,7 +36,7 @@ export async function streamWorkflowEvents<T>(
       controller.enqueue(encoder.encode("event: done\ndata: {}\n\n"));
     },
     async transform(entry, controller) {
-      const data = await format(entry, run);
+      const data = await format(entry, run, offset);
       controller.enqueue(
         encoder.encode(`id: ${offset}\ndata: ${JSON.stringify(data)}\n\n`),
       );

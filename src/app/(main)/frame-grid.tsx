@@ -7,7 +7,7 @@ import { frameCount } from "./use-frame-progress";
 const frameIndices = d3.range(frameCount);
 
 export function FrameGrid(props: {
-  frames: readonly string[];
+  frames: readonly (string | undefined)[];
   pending: boolean;
 }) {
   return (
@@ -18,9 +18,7 @@ export function FrameGrid(props: {
     >
       {frameIndices.map((index) => (
         <div
-          aria-busy={
-            (props.pending && index === props.frames.length) || undefined
-          }
+          aria-busy={(props.pending && !props.frames[index]) || undefined}
           className="relative overflow-hidden aria-busy:animate-pulse aria-busy:bg-white"
           key={index}
         >
