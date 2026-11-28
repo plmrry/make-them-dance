@@ -1,6 +1,3 @@
-import React from "react";
-import { Checkbox } from "@base-ui/react/checkbox";
-import { Check } from "lucide-react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { getWorld } from "workflow/runtime";
@@ -60,31 +57,22 @@ export async function PastRunList(props: { currentRunId?: string }) {
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] place-content-center gap-x-4 gap-y-1">
+    <div className="grid w-full gap-1">
       {history.map(({ createdAt, runId }) => {
         const isCurrent = runId === props.currentRunId;
         return (
-          <React.Fragment key={runId}>
-            <Link
-              aria-current={isCurrent}
-              className="truncate underline decoration-dotted underline-offset-2 not-aria-current:opacity-50 aria-current:font-bold"
-              href={`/run/${encodeURIComponent(runId)}`}
-              prefetch={false}
-            >
-              {runId}
-            </Link>
-            <Link
-              aria-current={isCurrent}
-              className="text-right underline decoration-dotted underline-offset-2 not-aria-current:opacity-50 aria-current:font-bold"
-              href={`/run/${encodeURIComponent(runId)}`}
-              prefetch={false}
-              scroll={false}
-            >
-              <time dateTime={createdAt.toISOString()}>
-                {formatRelativeTime(createdAt.getTime(), now)}
-              </time>
-            </Link>
-          </React.Fragment>
+          <Link
+            key={runId}
+            aria-current={isCurrent ? "page" : undefined}
+            className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 underline decoration-dotted underline-offset-2 aria-current:font-bold"
+            href={`/run/${encodeURIComponent(runId)}`}
+            prefetch={false}
+          >
+            <span className="truncate">{runId}</span>
+            <time dateTime={createdAt.toISOString()}>
+              {formatRelativeTime(createdAt.getTime(), now)}
+            </time>
+          </Link>
         );
       })}
     </div>

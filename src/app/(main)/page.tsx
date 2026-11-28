@@ -101,6 +101,7 @@ export async function Main(props: { runId?: string }) {
         </React.Suspense>
       </section>
       <DeleteWorkflow
+        showLocalDelete={canDeleteLocalRuns()}
         deleteDataAction={
           props.runId ? deleteRunData.bind(null, props.runId) : undefined
         }
@@ -110,11 +111,7 @@ export async function Main(props: { runId?: string }) {
             : undefined
         }
         disabledReason={
-          !props.runId
-            ? "Open a run from Past Runs to manage it."
-            : !canDeleteLocalRuns()
-              ? "Only local development runs can be deleted."
-              : undefined
+          !props.runId ? "Open a run from Past Runs to manage it." : undefined
         }
         key={props.runId ?? "home"}
       />

@@ -3,10 +3,12 @@
 import React from "react";
 
 export function DeleteWorkflow({
+  showLocalDelete,
   deleteAction,
   deleteDataAction,
   disabledReason,
 }: {
+  showLocalDelete: boolean;
   deleteAction?: () => Promise<string>;
   deleteDataAction?: () => Promise<string>;
   disabledReason?: string;
@@ -45,32 +47,36 @@ export function DeleteWorkflow({
       >
         Admin
       </h2>
-      <button
-        className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
-        data-confirming={confirming || undefined}
-        aria-describedby={disabledReason ? "delete-disabled-reason" : undefined}
-        disabled={pending || deletingData || !deleteAction}
-        onClick={() => {
-          if (!deleteAction) return;
-          if (!confirming) {
-            setConfirming(true);
-            return;
+      {showLocalDelete && (
+        <button
+          className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
+          data-confirming={confirming || undefined}
+          aria-describedby={
+            disabledReason ? "delete-disabled-reason" : undefined
           }
+          disabled={pending || deletingData || !deleteAction}
+          onClick={() => {
+            if (!deleteAction) return;
+            if (!confirming) {
+              setConfirming(true);
+              return;
+            }
 
-          startTransition(async () => {
-            setError(undefined);
-            setError(await deleteAction());
-          });
-        }}
-        ref={buttonRef}
-        type="button"
-      >
-        {pending
-          ? "Deleting…"
-          : confirming
-            ? "Are you sure?"
-            : "Delete workflow run"}
-      </button>
+            startTransition(async () => {
+              setError(undefined);
+              setError(await deleteAction());
+            });
+          }}
+          ref={buttonRef}
+          type="button"
+        >
+          {pending
+            ? "Deleting…"
+            : confirming
+              ? "Are you sure?"
+              : "Delete workflow run"}
+        </button>
+      )}
       {disabledReason ? (
         <p
           id="delete-disabled-reason"
