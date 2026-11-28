@@ -5,6 +5,7 @@ import { getRun } from "workflow/api";
 import { WorkflowRunNotFoundError } from "workflow/errors";
 import { DanceResults } from "./dance-results";
 import { debug } from "./debug";
+import { deleteRunData } from "./delete-run-data";
 import { DeleteWorkflow } from "./delete-workflow";
 import { ImageUploadResults } from "./image-upload";
 import { PastRunList } from "./past-run-list";
@@ -100,6 +101,9 @@ export async function Main(props: { runId?: string }) {
         </React.Suspense>
       </section>
       <DeleteWorkflow
+        deleteDataAction={
+          props.runId ? deleteRunData.bind(null, props.runId) : undefined
+        }
         deleteAction={
           props.runId && canDeleteLocalRuns()
             ? deleteWorkflowAction.bind(null, props.runId)
