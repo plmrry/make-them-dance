@@ -1,14 +1,11 @@
 import debug from "./debug";
 
-export async function makeThemDanceWorkflow(imageArrayBuffer: ArrayBuffer) {
+export async function makeThemDanceWorkflow(imageUrl: string) {
   "use workflow";
-  await logStep(imageArrayBuffer);
+  await logStep(imageUrl);
 }
 
-async function logStep(imageArrayBuffer: ArrayBuffer) {
+async function logStep(imageUrl: string) {
   "use step";
-  debug(
-    "Starting makeThemDanceWorkflow with image array buffer of byte length:",
-    imageArrayBuffer.byteLength,
-  );
+  debug("Starting makeThemDanceWorkflow with image URL:", imageUrl);
 }

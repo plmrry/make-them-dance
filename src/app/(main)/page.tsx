@@ -5,7 +5,9 @@ import { start } from "workflow/api";
 import { debug } from "./debug";
 import { makeThemDanceWorkflow } from "./workflow";
 
-export default async function Page(_props: PageProps<"/" | "/runs/[runId]">) {
+export default async function Page(
+  _props: PageProps<"/" | "/image/[filename]" | "/runs/[runId]">,
+) {
   return <Main />;
 }
 

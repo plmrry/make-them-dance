@@ -1,10 +1,12 @@
+"use client";
+
 import Image from "next/image";
-import { start } from "workflow/api";
+import { useRouter } from "next/navigation";
+import { startWorkflowAction } from "./actions";
 import Beach from "./demo-images/beach-reference.jpeg";
 import Nowadays from "./demo-images/nowies.jpeg";
 import Paddler from "./demo-images/paddler.jpeg";
-import { makeThemDanceWorkflow } from "./workflow";
-import { startWorkflowAction } from "./actions";
+import { uploadImage } from "./upload-image";
 
 const demoImages = [
   [Beach, "beach.jpeg"],
@@ -13,9 +15,10 @@ const demoImages = [
 ] as const;
 
 export function DemoImages() {
+  const router = useRouter();
+
   return (
     <div className="grid justify-center gap-4 sm:grid-cols-3">
-      <
       {demoImages.map(([image, filename]) => (
         <button
           className="aspect-square cursor-pointer rounded-xl p-3 outline outline-muted-foreground/50"
@@ -24,7 +27,9 @@ export function DemoImages() {
             const response = await fetch(image.src);
             const blob = await response.blob();
             const file = new File([blob], filename, { type: blob.type });
-            await startWorkflowAction(file);
+            const { pathname, url } = await uploadImage(file);
+            router.push(`/image/${encodeURIComponent(pathname)}`);
+            await startWorkflowAction(url);
           }}
           type="button"
         >

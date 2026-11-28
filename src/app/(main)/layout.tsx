@@ -1,10 +1,5 @@
-import React from "react";
-import Form from "next/form";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { start } from "workflow/api";
 import { ImageUpload } from "./image-upload";
-import { makeThemDanceWorkflow } from "./workflow";
 
 export default function DanceLayout(props: LayoutProps<"/">) {
   return (
@@ -12,21 +7,7 @@ export default function DanceLayout(props: LayoutProps<"/">) {
       <Link href="/">
         <header className="text-center text-9xl">Make Them Dance</header>
       </Link>
-      <Form
-        action={async (formData) => {
-          "use server";
-          console.log("server action", formData);
-        }}
-        className="space-y-8"
-      >
-        <ImageUpload />
-        <button
-          className="w-full cursor-pointer rounded-xl py-4 opacity-30 outline outline-muted-foreground in-valid:opacity-100"
-          type="submit"
-        >
-          Make them dance
-        </button>
-      </Form>
+      <ImageUpload />
       {/* <Form
         action={async (formData: FormData) => {
           "use server";
