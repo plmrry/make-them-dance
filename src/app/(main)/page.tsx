@@ -5,24 +5,15 @@ import { start } from "workflow/api";
 import { debug } from "./debug";
 import { makeThemDanceWorkflow } from "./workflow";
 
-export default async function Page() {
+export default async function Page(_props: PageProps<"/" | "/runs/[runId]">) {
   return <Main />;
 }
 
-export async function Main({
-  image,
-  runId,
-}: {
-  image?: string;
-  runId?: string;
-}) {
+export async function Main({ runId }: { runId?: string }) {
   debug("Rendering Main with runId:", runId);
 
   return (
     <>
-      {/* <React.Suspense name="StartButton">
-        <StartButton image={image} runId={runId} />
-      </React.Suspense> */}
       <div>
         <span>Workflow Run ID:</span>
         {runId ?? <span className="text-muted-foreground">Not running</span>}

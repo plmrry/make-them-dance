@@ -1,20 +1,33 @@
+import React from "react";
+import Form from "next/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { start } from "workflow/api";
+import { ImageUpload } from "./image-upload";
 import { makeThemDanceWorkflow } from "./workflow";
 
 export default function DanceLayout(props: LayoutProps<"/">) {
   return (
-    <main className="@container mx-auto my-20 grid w-[min(90dvw,40rem)] gap-y-10 justify-self-center">
+    <main className="@container mx-auto my-20 grid w-[min(90dvw,40rem)] items-center justify-center justify-items-center gap-y-10 justify-self-center">
       <Link href="/">
         <header className="text-center text-9xl">Make Them Dance</header>
       </Link>
-      <section className="space-y-4" data-demo-images>
-        {/* <h2 className="text-center text-3xl">or choose a demo image</h2> */}
-        {/* <DemoImages /> */}
-      </section>
-      <h2 className="text-center text-3xl">Upload an image</h2>
-      <form
+      <Form
+        action={async (formData) => {
+          "use server";
+          console.log("server action", formData);
+        }}
+        className="space-y-8"
+      >
+        <ImageUpload />
+        <button
+          className="w-full cursor-pointer rounded-xl py-4 opacity-30 outline outline-muted-foreground in-valid:opacity-100"
+          type="submit"
+        >
+          Make them dance
+        </button>
+      </Form>
+      {/* <Form
         action={async (formData: FormData) => {
           "use server";
           const file = formData.get("image") as File;
@@ -24,18 +37,18 @@ export default function DanceLayout(props: LayoutProps<"/">) {
             redirect(`/runs/${run.runId}`);
           }
         }}
+        className="space-y-8"
       >
-        <input accept="image/*" name="image" required type="file" />
+        <React.Suspense name="ImageUpload">
+          <ImageUpload />
+        </React.Suspense>
         <button
-          className="mt-4 w-full rounded-xl bg-primary text-primary-foreground"
+          className="w-full cursor-pointer rounded-xl py-4 outline outline-muted-foreground inert:opacity-30"
           type="submit"
         >
-          Upload
+          Make them dance
         </button>
-      </form>
-      {/* <React.Suspense name="ImageUpload">
-        <ImageUpload />
-      </React.Suspense> */}
+      </Form> */}
       {props.children}
     </main>
   );
