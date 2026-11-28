@@ -1,12 +1,10 @@
 "use client";
 
 import React from "react";
-import { format } from "d3";
 import type { WorkflowLog } from "./workflow";
 import { formatRelativeTime } from "./format-relative-time";
 
 const second = 1_000;
-const formatImageNumber = format("2d");
 
 function createLogSource(runId?: string) {
   const logs: { entry: WorkflowLog; offset: number }[] = [];
@@ -30,7 +28,7 @@ function createLogSource(runId?: string) {
         );
         const timeWidth = timedLogs.reduce(
           (width, { time }) => Math.max(width, time.length),
-          13,
+          10,
         );
         text = timedLogs
           .map(({ category, message, offset, time }) => {

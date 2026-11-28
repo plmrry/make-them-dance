@@ -1,10 +1,12 @@
 import { WorkflowAgent } from "@ai-sdk/workflow";
 import { get, put } from "@vercel/blob";
 import { Drive, Sandbox } from "@vercel/sandbox";
+import { format } from "d3";
 import { FatalError, getWorkflowMetadata, getWritable } from "workflow";
 import { planDance } from "./dance-moves";
 import debug from "./debug";
 
+const formatImageNumber = format("2d");
 const agent = new WorkflowAgent({
   instructions: `
 You are taking the image of a person and turning it into that person doing a single dance move, as an image.
@@ -111,7 +113,7 @@ async function runAgentStep(
   frameNumber: number,
 ) {
   "use step";
-  const imageLabel = `Image ${frameNumber}:`;
+  const imageLabel = `Image ${formatImageNumber(frameNumber)}:`;
   return withStepErrorLogging(
     "Step",
     `${imageLabel} Creating frame`,
