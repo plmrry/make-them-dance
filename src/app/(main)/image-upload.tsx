@@ -21,9 +21,10 @@ export function ImageUpload() {
         if (!selectedFile?.size || isPending) return;
 
         startTransition(async () => {
-          const { pathname, url } = await uploadImage(selectedFile);
+          const { etag, url } = await uploadImage(selectedFile);
           const runId = await startWorkflowAction(url);
-          router.push(`/image/${encodeURIComponent(pathname)}/run/${runId}`);
+          const unquotedEtag = etag.replace(/^"|"$/g, "");
+          router.replace(`/image/${unquotedEtag}/run/${runId}`);
         });
       }}
     >

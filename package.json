@@ -16,6 +16,7 @@
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.156",
     "@ai-sdk/google": "^4.0.128",
+    "@ai-sdk/workflow": "latest",
     "@base-ui/react": "latest",
     "@comark/react": "latest",
     "@hookform/resolvers": "latest",
@@ -40,6 +41,7 @@
     "image-size": "latest",
     "input-otp": "latest",
     "lucide-react": "latest",
+    "lucide-static": "latest",
     "mediabunny": "latest",
     "next": "canary",
     "next-themes": "latest",
