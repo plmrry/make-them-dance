@@ -4,8 +4,4 @@ permissions:
 skills:
   dirs:
     - .agent/skills
-lockfile:
-  format: v9
-minimumReleaseAgeExclude:
-  - "@eslint/config-array@0.23.7"
-  - eslint@10.16.0
+minimumReleaseAge: 0
