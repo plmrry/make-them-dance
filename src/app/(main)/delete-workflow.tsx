@@ -20,7 +20,8 @@ export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
     if (!confirming || pending) return;
 
     document.addEventListener("click", handleOutsideClick, true);
-    return () => document.removeEventListener("click", handleOutsideClick, true);
+    return () =>
+      document.removeEventListener("click", handleOutsideClick, true);
   }, [confirming, handleOutsideClick, pending]);
 
   return (
@@ -35,7 +36,7 @@ export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
         Delete
       </h2>
       <button
-        className="w-full rounded-xl py-4 outline outline-muted-foreground enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
+        className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
         data-confirming={confirming || undefined}
         disabled={pending}
         onClick={() => {
@@ -56,7 +57,7 @@ export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
           ? "Deleting…"
           : confirming
             ? "Are you sure?"
-            : "Delete workflow"}
+            : "Delete workflow run"}
       </button>
       {error ? (
         <p

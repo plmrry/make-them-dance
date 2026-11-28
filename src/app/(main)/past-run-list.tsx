@@ -1,3 +1,4 @@
+import React from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { getWorld } from "workflow/runtime";
@@ -34,11 +35,7 @@ export async function PastRunList(props: { currentRunId?: string }) {
 
   const now = Date.now();
   const history = runs
-    .filter(
-      (run) =>
-        run.runId !== props.currentRunId &&
-        (!run.expiredAt || run.expiredAt.getTime() > now),
-    )
+    .filter((run) => !run.expiredAt || run.expiredAt.getTime() > now)
     .slice(0, runLimit);
 
   if (!history.length) {
@@ -48,27 +45,39 @@ export async function PastRunList(props: { currentRunId?: string }) {
   }
 
   return (
-    <ul className="grid gap-3">
-      {history.map(({ createdAt, runId }) => (
-        <li
-          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
-          key={runId}
-        >
-          <Link
-            className="font-mono text-sm wrap-anywhere underline"
-            href={`/run/${encodeURIComponent(runId)}`}
-            prefetch={false}
-          >
-            {runId}
-          </Link>
-          <time
-            className="text-sm text-muted-foreground"
-            dateTime={createdAt.toISOString()}
-          >
-            {formatRelativeTime(createdAt.getTime(), now)}
-          </time>
-        </li>
-      ))}
-    </ul>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 gap-y-1">
+      {history.map(({ createdAt, runId }) => {
+        const isCurrent = runId === props.currentRunId;
+        return (
+          <React.Fragment key={runId}>
+            <div
+              aria-current={isCurrent ? "page" : undefined}
+              className="flex items-center rounded-l-lg aria-current:bg-accent aria-current:pl-3"
+            >
+              {isCurrent ? (
+                <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-primary-foreground">
+                  This Run
+                </span>
+              ) : null}
+            </div>
+            <Link
+              aria-current={isCurrent ? "page" : undefined}
+              className="flex items-center px-3 py-2 font-mono text-sm wrap-anywhere underline aria-current:bg-accent"
+              href={`/run/${encodeURIComponent(runId)}`}
+              prefetch={false}
+            >
+              {runId}
+            </Link>
+            <time
+              aria-current={isCurrent ? "page" : undefined}
+              className="flex items-center justify-end rounded-r-lg px-3 py-2 text-sm whitespace-nowrap text-muted-foreground aria-current:bg-accent"
+              dateTime={createdAt.toISOString()}
+            >
+              {formatRelativeTime(createdAt.getTime(), now)}
+            </time>
+          </React.Fragment>
+        );
+      })}
+    </div>
   );
 }

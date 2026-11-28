@@ -296,11 +296,11 @@ snapshots:
 				},
 				"lucide-react": {
 					"specifier": "latest",
-					"version": "1.81.0",
+					"version": "1.82.0",
 				},
 				"lucide-static": {
 					"specifier": "latest",
-					"version": "1.81.0",
+					"version": "1.82.0",
 				},
 				"mediabunny": {
 					"specifier": "latest",
@@ -315,7 +315,7 @@ snapshots:
 					"version": "0.4.6",
 				},
 				"react": {
-					"specifier": "19",
+					"specifier": "^19.3.1",
 					"version": "19.3.1",
 				},
 				"react-day-picker": {
@@ -323,7 +323,7 @@ snapshots:
 					"version": "10.0.2",
 				},
 				"react-dom": {
-					"specifier": "19",
+					"specifier": "^19.3.1",
 					"version": "19.3.1",
 				},
 				"react-hook-form": {
@@ -365,15 +365,15 @@ snapshots:
 					"version": "7.4.3",
 				},
 				"@types/node": {
-					"specifier": "26",
+					"specifier": "^26.6.11",
 					"version": "26.6.11",
 				},
 				"@types/react": {
-					"specifier": "19",
+					"specifier": "^19.3.3",
 					"version": "19.3.3",
 				},
 				"@types/react-dom": {
-					"specifier": "19",
+					"specifier": "^19.3.0",
 					"version": "19.3.0",
 				},
 				"eslint-plugin-perfectionist": {
@@ -3784,8 +3784,8 @@ snapshots:
 			},
 		},
 
-		"baseline-browser-mapping@2.11.39": {
-			"integrity": "sha512-Q9buOYhr2ggrEZpImICecZTJHCCd8yXkRUokFlUEQ8uiD6oP82F4W4jWnhOHZYV+wlvrC51V7Wy0ULyWjil5Wg==",
+		"baseline-browser-mapping@2.11.40": {
+			"integrity": "sha512-WJhaQ3kW5+5BpOduI64ewvykhCyK/IHHG5jCIzivmW2nkYPRowUjs0DbBXY4CAr1LLrN7QEzZGL9727aXH9sJA==",
 			"engines": {"node": ">=6.0.0"},
 			"hasBin": true,
 		},
@@ -3825,9 +3825,9 @@ snapshots:
 			"engines": {"node": "^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7"},
 			"hasBin": true,
 			"dependencies": {
-				"baseline-browser-mapping": "2.11.39",
+				"baseline-browser-mapping": "2.11.40",
 				"caniuse-lite": "1.0.30001828",
-				"electron-to-chromium": "1.5.494",
+				"electron-to-chromium": "1.5.495",
 				"node-releases": "2.0.66",
 				"update-browserslist-db": "1.4.0",
 			},
@@ -4402,8 +4402,8 @@ snapshots:
 			},
 		},
 
-		"electron-to-chromium@1.5.494": {
-			"integrity": "sha512-Tph7ohL4Xc0ft3DXElYEIVTmPI3H0MtPCTdgtz5AwWGZG6q+vMiT3IzJ3RJX/HJQ8pYzeimQyvi6SsBTOS0nyQ==",
+		"electron-to-chromium@1.5.495": {
+			"integrity": "sha512-dZcmtNbDI5oeT9uP9Z+D7h/H5C1mvBewDTLgZgo9WgyPmqOXSt2cmoCK99evPygUOn9lyXZ4w0Eb8APrkBjqBA==",
 		},
 
 		"embla-carousel-react@8.6.0": {
@@ -5213,8 +5213,8 @@ snapshots:
 			"integrity": "sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==",
 		},
 
-		"lucide-react@1.81.0": {
-			"integrity": "sha512-U+CisvFQ84m+xUJAKKA4q+mykGB1LAmu196hOblQbuNYJgD43iHwpmfYuqcFYHXJu2oqRih5JoH3f5LxwsUegg==",
+		"lucide-react@1.82.0": {
+			"integrity": "sha512-6jSApJxVZnyOGO5q7ygxiaVmzt87OtkfzpU5aD14ph32W78hBtmwEkVj2ehGyhfEynSM6TEEnFhPq24QhSOz6g==",
 			"peerDependencies": {
 				"@types/react": {
 					"specifier": "*",
@@ -5228,8 +5228,8 @@ snapshots:
 			},
 		},
 
-		"lucide-static@1.81.0": {
-			"integrity": "sha512-/nmIqCSiLOHjt3w9Y0btakes2aaQoVOORovWFPxNqhGNhkhFBwQosB7Nc9CEjULeoHm641O+XsEMC2SndnUmJg==",
+		"lucide-static@1.82.0": {
+			"integrity": "sha512-Xzzpfkx06hHXjXoLWOk1RWg52OhfaRcIOIK72hCbRty8Jq29WQUV4J4Z9GvjAKDoPxGf7tlcqBbJX4qrr1U8+w==",
 		},
 
 		"magic-string@1.4.5": {
@@ -5376,7 +5376,7 @@ snapshots:
 				"@next/env": "16.5.0-canary.69",
 				"@next/safe-image-optimization": "0.0.2",
 				"@swc/helpers": "0.5.24",
-				"baseline-browser-mapping": "2.11.39",
+				"baseline-browser-mapping": "2.11.40",
 				"caniuse-lite": "1.0.30001828",
 				"postcss": "8.5.23",
 				"styled-jsx": "5.1.6",
