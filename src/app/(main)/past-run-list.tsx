@@ -14,31 +14,44 @@ const runLimit = 20;
 
 async function listCompletedRuns() {
   const world = await getWorld();
-  const { data } = await world.runs.list({
-    pagination: { limit: runLimit + 1, sortOrder: "desc" },
-    resolveData: "none",
-    status: "completed",
-    workflowName: workflowId,
-  });
-  return data;
+  const history: { createdAt: Date; runId: string }[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await world.runs.list({
+      pagination: { cursor, limit: runLimit, sortOrder: "desc" },
+      resolveData: "all",
+      status: "completed",
+      workflowName: workflowId,
+    });
+    const now = Date.now();
+    for (const run of page.data) {
+      if (
+        run.status !== "completed" ||
+        run.output == null ||
+        (run.expiredAt && run.expiredAt.getTime() <= now)
+      )
+        continue;
+      history.push({ createdAt: run.createdAt, runId: run.runId });
+      if (history.length === runLimit) return history;
+    }
+    cursor = page.hasMore ? (page.cursor ?? undefined) : undefined;
+  } while (cursor);
+  return history;
 }
 
 export async function PastRunList(props: { currentRunId?: string }) {
   await io();
-  const runs = await listCompletedRuns().catch((error) => {
+  const history = await listCompletedRuns().catch((error) => {
     console.error("Could not list past runs", error);
     return null;
   });
-  if (!runs) {
+  if (!history) {
     return (
       <p className="text-center text-muted-foreground">Past runs unavailable</p>
     );
   }
 
   const now = Date.now();
-  const history = runs
-    .filter((run) => !run.expiredAt || run.expiredAt.getTime() > now)
-    .slice(0, runLimit);
 
   if (!history.length) {
     return (
