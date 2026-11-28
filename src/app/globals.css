@@ -33,4 +33,5 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --shadow-huge: 0 0px 70px 0px var(--color-primary);
 }
