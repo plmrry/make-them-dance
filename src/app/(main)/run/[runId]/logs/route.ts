@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import type { WorkflowLog, WorkflowLogEntry } from "#/app/(main)/workflow";
-import { streamWorkflowEvents } from "#/app/api/stream-workflow-events";
+import { streamWorkflowEvents } from "../stream-workflow-events";
 
 function parseStoredLog(log: string): undefined | WorkflowLog {
   if (!log.startsWith("[")) return undefined;

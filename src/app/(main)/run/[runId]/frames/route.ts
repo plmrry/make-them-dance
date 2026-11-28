@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import type { WorkflowLogEntry } from "#/app/(main)/workflow";
-import { streamWorkflowEvents } from "#/app/api/stream-workflow-events";
+import { streamWorkflowEvents } from "../stream-workflow-events";
 
 export async function GET(
   request: NextRequest,

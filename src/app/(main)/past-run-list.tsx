@@ -52,15 +52,13 @@ export async function PastRunList(props: { currentRunId?: string }) {
           <React.Fragment key={runId}>
             <div
               aria-current={isCurrent}
-              className="grid place-items-center self-center rounded-full bg-primary px-2 py-3 text-xs leading-0 text-background not-aria-current:invisible"
+              className="grid place-items-center self-center rounded-full bg-primary px-2 py-3 text-xs leading-0 whitespace-nowrap text-background not-aria-current:invisible"
             >
-              {/* <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-primary-foreground"> */}
               This Run
-              {/* </span> */}
             </div>
             <Link
               aria-current={isCurrent}
-              className="flex items-center bg-accent px-3 py-2 font-mono text-sm wrap-anywhere underline decoration-dotted underline-offset-2 not-aria-current:opacity-50"
+              className="truncate bg-accent px-3 py-2 font-mono text-sm underline decoration-dotted underline-offset-2 not-aria-current:opacity-50"
               href={`/run/${encodeURIComponent(runId)}`}
               prefetch={false}
             >
