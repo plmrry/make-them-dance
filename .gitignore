@@ -19,3 +19,4 @@ src/app/.well-known/workflow/
 .vercel
 .env*
 /.swc
+/.old
