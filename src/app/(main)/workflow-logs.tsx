@@ -3,34 +3,14 @@
 import React from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { format } from "d3";
+import type { WorkflowLog } from "./workflow";
+import { formatRelativeTime } from "./format-relative-time";
 
 const second = 1_000;
-const largerTimeUnits = [
-  ["day", 86_400],
-  ["hour", 3_600],
-  ["minute", 60],
-] as const;
-const relativeTime = new Intl.RelativeTimeFormat(undefined, {
-  numeric: "always",
-  style: "short",
-});
 const formatImageNumber = format("2d");
 
-type LogEntry = { message: string; offset: number; timestamp?: string };
-
-function formatLogTime(timestamp: string | undefined, now: number) {
-  const seconds = (Date.parse(timestamp ?? "") - now) / second;
-  if (Number.isNaN(seconds)) return "Time unavailable";
-
-  const age = Math.abs(seconds);
-  const [unit, secondsPerUnit] = largerTimeUnits.find(
-    ([, size]) => age >= size,
-  ) ?? ["second", 1];
-  return relativeTime.format(Math.trunc(seconds / secondsPerUnit), unit);
-}
-
 function createLogSource(runId?: string) {
-  const logs: LogEntry[] = [];
+  const logs: { entry: WorkflowLog; offset: number }[] = [];
   let text = "";
   let lastOffset = -1;
 
@@ -41,39 +21,39 @@ function createLogSource(runId?: string) {
 
       const refresh = () => {
         const now = Date.now();
-        const offsetWidth = String(lastOffset).length + 2;
-        const timedLogs = logs.map((log) => ({
-          log,
-          time: formatLogTime(log.timestamp, now),
-        }));
+        const timedLogs = logs.map(
+          ({ entry: [timestamp, category, message], offset }) => ({
+            category,
+            message,
+            offset,
+            time: formatRelativeTime(Date.parse(timestamp), now),
+          }),
+        );
         const timeWidth = timedLogs.reduce(
           (width, { time }) => Math.max(width, time.length),
           13,
         );
         text = timedLogs
-          .map(({ log, time }) => {
-            const offset = `[${log.offset}]`.padEnd(offsetWidth);
-            const message = log.message.replace(
-              /^(?:Image +(\d+): )?(Workflow:|Step:|Agent:)(?= |$)/,
-              (_, imageNumber: string | undefined, label: string) => {
-                const imageLabel = imageNumber
-                  ? `Image ${formatImageNumber(Number(imageNumber))}:`
-                  : "";
-                return `${imageLabel.padStart(10)} ${label.padStart(9)}`;
-              },
+          .map(({ category, message, offset, time }) => {
+            const index = String(offset).padStart(3);
+            const categoryLabel = `${category}:`.padStart(9);
+            const formattedMessage = message.replace(
+              /^Image +(\d+):/,
+              (_, imageNumber: string) =>
+                `Image ${formatImageNumber(Number(imageNumber))}:`,
             );
-            return `${offset} ${time.padStart(timeWidth)}: ${message}`;
+            return `[${index}] ${time.padStart(timeWidth)}: ${categoryLabel} ${formattedMessage}`;
           })
           .join("\n");
         onChange();
       };
-      const events = new EventSource(`/api/logs/${encodeURIComponent(runId)}`);
+      const events = new EventSource(`/run/${encodeURIComponent(runId)}/logs`);
       events.addEventListener("message", (event: MessageEvent<string>) => {
         const offset = Number(event.lastEventId);
         if (offset <= lastOffset) return;
 
-        const entry: Omit<LogEntry, "offset"> = JSON.parse(event.data);
-        logs.unshift({ ...entry, offset });
+        const entry: WorkflowLog = JSON.parse(event.data);
+        logs.unshift({ entry, offset });
         lastOffset = offset;
         refresh();
       });
@@ -104,7 +84,7 @@ export function WorkflowLogs(props: { runId?: string }) {
     <Dialog.Root>
       <Dialog.Trigger
         aria-label="Open workflow logs"
-        className="flex h-50 w-full cursor-pointer items-start overflow-clip border border-muted-foreground/50 p-3 text-left wrap-anywhere whitespace-pre-wrap not-data-empty:font-mono not-data-empty:text-sm data-empty:items-center data-empty:justify-center data-empty:text-muted-foreground"
+        className="flex h-100 w-full cursor-pointer items-start overflow-clip border border-muted-foreground/50 p-3 text-left wrap-anywhere whitespace-pre-wrap not-data-empty:font-mono not-data-empty:text-sm data-empty:items-center data-empty:justify-center data-empty:text-muted-foreground"
         data-empty={!logs || undefined}
       >
         {content}

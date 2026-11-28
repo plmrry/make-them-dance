@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 import { getRun } from "workflow/api";
-import { WorkflowRunNotFoundError } from "workflow/errors";
 
-type WorkflowEventData = { message: string; timestamp?: string } | string;
+type WorkflowEventData = readonly string[] | string;
+const recentStartIndex = -500;
 
 export async function streamWorkflowEvents<T>(
   request: NextRequest,
@@ -12,37 +12,23 @@ export async function streamWorkflowEvents<T>(
     entry: T,
     run: ReturnType<typeof getRun>,
   ) => Promise<WorkflowEventData> | WorkflowEventData,
-  initialStartIndex = 0,
 ) {
   const run = getRun(runId);
-  const status = await run.status.catch((error) => {
-    if (WorkflowRunNotFoundError.is(error)) return null;
-    throw error;
-  });
-  if (!status) return new Response(null, { status: 204 });
-
+  const status = await run.status;
+  const tailIndex = await run
+    .getReadable({ namespace, startIndex: recentStartIndex })
+    .getTailIndex();
   const lastOffset = Number(request.headers.get("last-event-id") || -1);
-  const startIndex =
+  let offset =
     Number.isSafeInteger(lastOffset + 1) && lastOffset >= 0
       ? lastOffset + 1
-      : initialStartIndex;
+      : Math.max(0, tailIndex + 1 + recentStartIndex);
   const active = status === "pending" || status === "running";
-  let readable = run.getReadable<T>({ namespace, startIndex });
-  let offset = startIndex;
-  if (startIndex < 0 || !active) {
-    const tailIndex = await readable.getTailIndex();
-    if (startIndex < 0) {
-      offset = Math.max(0, tailIndex + 1 + startIndex);
-      if (active || status === "cancelled") {
-        readable = run.getReadable<T>({ namespace, startIndex: offset });
-      }
-    }
-    if (!active && tailIndex < offset)
-      return new Response(null, { status: 204 });
-  }
+  if (!active && tailIndex < offset) return new Response(null, { status: 204 });
 
+  const readable = run.getReadable<T>({ namespace, startIndex: offset });
   const encoder = new TextEncoder();
-  
+
   const events = new TransformStream<T, Uint8Array>({
     flush(controller) {
       controller.enqueue(encoder.encode("event: done\ndata: {}\n\n"));

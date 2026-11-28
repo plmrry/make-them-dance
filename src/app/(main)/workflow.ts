@@ -1,7 +1,7 @@
 import { WorkflowAgent } from "@ai-sdk/workflow";
 import { get, put } from "@vercel/blob";
 import { Drive, Sandbox } from "@vercel/sandbox";
-import { getWorkflowMetadata, getWritable } from "workflow";
+import { FatalError, getWorkflowMetadata, getWritable } from "workflow";
 import { planDance } from "./dance-moves";
 import debug from "./debug";
 
@@ -20,62 +20,80 @@ Return one edited image.
 });
 
 export type WorkflowLogEntry = { message: string; timestamp: string };
+export type WorkflowLogCategory = "Agent" | "Sandbox" | "Step" | "Workflow";
+export type WorkflowLog = [
+  timestamp: string,
+  category: WorkflowLogCategory,
+  message: string,
+];
+type DanceImage = { data: Uint8Array; mediaType: string };
+type OutputFormat = "gif" | "mp4" | "webm";
 
 export async function makeThemDanceWorkflow(imageUrl: string) {
   "use workflow";
+  let outputs: Record<OutputFormat, string>;
   try {
     await logStep(
-      "Workflow: Started.",
+      "Workflow",
+      "Started.",
       getWorkflowMetadata().workflowStartedAt,
     );
     await writeOriginalImageStep(imageUrl);
     const moves = planDance();
     const image = await fetchImageStep(imageUrl);
+    const frameUrls: string[] = [];
     for (const [index, move] of moves.entries()) {
-      await runAgentStep(image, move, index + 1);
+      frameUrls.push(await runAgentStep(image, move, index + 1));
     }
-    await prepareSandboxStep();
-    await logStep("Workflow: Complete.");
-  } finally {
-    await closeLogStep();
+    const sandbox = await prepareSandboxStep();
+    const framePaths = await writeImagesToDriveStep(sandbox, image, frameUrls);
+    const gif = await renderOutputStep(sandbox, framePaths, "gif");
+    const mp4 = await renderOutputStep(sandbox, framePaths, "mp4");
+    const webm = await renderOutputStep(sandbox, framePaths, "webm");
+    await logStep("Workflow", "Complete.");
+    outputs = { gif, mp4, webm };
+  } catch (error) {
+    await closeLogStep().catch(() => {});
+    throw error;
   }
+  await closeLogStep();
+  return outputs;
 }
 
-async function logStep(message: string, timestamp?: Date) {
+async function logStep(
+  category: WorkflowLogCategory,
+  message: string,
+  timestamp?: Date,
+) {
   "use step";
-  const writer = getWritable<WorkflowLogEntry>({
-    namespace: "logs",
-  }).getWriter();
-  try {
-    await writeLog(writer, message, timestamp);
-  } finally {
-    writer.releaseLock();
-  }
+  return withStepErrorLogging(category, "Writing workflow log", () =>
+    writeWorkflowLog(category, message, timestamp),
+  );
 }
 
 async function writeOriginalImageStep(imageUrl: string) {
   "use step";
-  const writer = getWritable<string>({
-    namespace: "original-image",
-  }).getWriter();
-  try {
-    await writer.write(imageUrl);
-  } finally {
-    writer.releaseLock();
-  }
+  return withStepErrorLogging("Step", "Writing original image", async () => {
+    const writer = getWritable<string>({
+      namespace: "original-image",
+    }).getWriter();
+    try {
+      await writer.write(imageUrl);
+    } finally {
+      writer.releaseLock();
+    }
+  });
 }
 
 async function fetchImageStep(imageUrl: string) {
   "use step";
-  const writer = getWritable<WorkflowLogEntry>({
-    namespace: "logs",
-  }).getWriter();
-  try {
-    await writeLog(writer, "Step: Downloading image.");
-  } finally {
-    writer.releaseLock();
-  }
+  return withStepErrorLogging("Step", "Downloading image", async () => {
+    await writeWorkflowLog("Step", "Downloading image.");
+    return fetchImage(imageUrl);
+  });
+}
 
+async function fetchImage(imageUrl: string): Promise<DanceImage> {
   const result = await get(imageUrl, { access: "public" });
   if (result?.statusCode !== 200) {
     throw new Error("Could not read the image from Blob.");
@@ -88,142 +106,415 @@ async function fetchImageStep(imageUrl: string) {
 }
 
 async function runAgentStep(
-  image: { data: Uint8Array; mediaType: string },
+  image: DanceImage,
   move: string,
   frameNumber: number,
 ) {
   "use step";
   const imageLabel = `Image ${frameNumber}:`;
-  const writer = getWritable<WorkflowLogEntry>({
-    namespace: "logs",
-  }).getWriter();
+  return withStepErrorLogging(
+    "Step",
+    `${imageLabel} Creating frame`,
+    async () => {
+      const writer = getWritable<string>({
+        namespace: "logs",
+      }).getWriter();
 
-  try {
-    await writeLog(writer, `${imageLabel} Step: Starting agent.`);
-    const result = await agent.generate({
-      messages: [
-        {
-          content: [
+      try {
+        const result = await agent.generate({
+          messages: [
             {
-              text: `Edit the photo to show this dance move: ${move}.`,
-              type: "text",
+              content: [
+                {
+                  text: `Edit the photo to show this dance move: ${move}.`,
+                  type: "text",
+                },
+                { data: image.data, mediaType: image.mediaType, type: "file" },
+              ],
+              role: "user",
             },
-            { data: image.data, mediaType: image.mediaType, type: "file" },
           ],
-          role: "user",
-        },
-      ],
-      onEnd() {
-        return writeLog(writer, `${imageLabel} Agent: Completed.`);
-      },
-      onStart() {
-        return writeLog(writer, `${imageLabel} Agent: Started.`);
-      },
-      onStepEnd() {
-        return writeLog(writer, `${imageLabel} Agent: Step complete.`);
-      },
-      onStepStart() {
-        return writeLog(writer, `${imageLabel} Agent: Starting step.`);
-      },
-      onToolExecutionEnd({ durationMs, success, toolCall }) {
-        return writeLog(
-          writer,
-          `${imageLabel} Agent: Tool finished: ${toolCall.toolName} (success: ${success}, duration: ${durationMs} ms)`,
+          onEnd() {
+            return writeLog(writer, "Agent", `${imageLabel} Agent completed.`);
+          },
+          onStart() {
+            return writeLog(writer, "Agent", `${imageLabel} Agent started.`);
+          },
+          onStepEnd() {
+            return writeLog(
+              writer,
+              "Agent",
+              `${imageLabel} Agent created image.`,
+            );
+          },
+          onStepStart() {
+            return writeLog(
+              writer,
+              "Agent",
+              `${imageLabel} Agent started creating image.`,
+            );
+          },
+          onToolExecutionEnd({ durationMs, success, toolCall }) {
+            return writeLog(
+              writer,
+              "Agent",
+              `${imageLabel} Tool finished: ${toolCall.toolName} (success: ${success}, duration: ${durationMs} ms)`,
+            );
+          },
+          onToolExecutionStart({ toolCall }) {
+            return writeLog(
+              writer,
+              "Agent",
+              `${imageLabel} Calling tool: ${toolCall.toolName}`,
+            );
+          },
+        });
+        const frame = result.files.find((file) =>
+          file.mediaType.startsWith("image/"),
         );
-      },
-      onToolExecutionStart({ toolCall }) {
-        return writeLog(
-          writer,
-          `${imageLabel} Agent: Calling tool: ${toolCall.toolName}`,
+        if (!frame) {
+          throw new Error(`No image returned for dance frame ${frameNumber}.`);
+        }
+
+        const { workflowRunId } = getWorkflowMetadata();
+        await writeLog(writer, "Step", `${imageLabel} Uploading.`);
+        const blob = await put(
+          `dance-frames/${workflowRunId}/${frameNumber}`,
+          Buffer.from(frame.uint8Array),
+          {
+            access: "public",
+            allowOverwrite: true,
+            contentType: frame.mediaType,
+          },
         );
-      },
-    });
-    await writeLog(writer, `${imageLabel} Step: Agent complete.`);
-    const frame = result.files.find((file) =>
-      file.mediaType.startsWith("image/"),
-    );
-    if (!frame) {
-      throw new Error(`No image returned for dance frame ${frameNumber}.`);
+        await writeLog(writer, "Step", `${imageLabel} Uploaded.`);
+        const frameWriter = getWritable<WorkflowLogEntry>({
+          namespace: "frames",
+        }).getWriter();
+        try {
+          debug(blob.url);
+          await frameWriter.write({
+            message: blob.url,
+            timestamp: new Date().toISOString(),
+          });
+        } finally {
+          frameWriter.releaseLock();
+        }
+        return blob.url;
+      } finally {
+        writer.releaseLock();
+      }
+    },
+  );
+}
+
+async function prepareSandboxStep() {
+  "use step";
+  return withStepErrorLogging("Sandbox", "Preparing sandbox", async () => {
+    await writeWorkflowLog("Sandbox", "Preparing.");
+    const drive = await Drive.getOrCreate({ name: "make-them-dance-drive" });
+    let ffmpegReady = false;
+
+    async function ensureFfmpeg(sandbox: Sandbox) {
+      const result = await sandbox.runCommand({
+        args: [
+          "/var/lib/apt/make-them-dance-ffmpeg.lock",
+          "sh",
+          "-c",
+          "ffmpeg -version >/dev/null 2>&1 || { apt-get update && apt-get install -y ffmpeg && ffmpeg -version; }",
+        ],
+        cmd: "flock",
+        sudo: true,
+      });
+      if (result.exitCode !== 0) {
+        throw new Error(
+          `FFmpeg setup failed (exit ${result.exitCode}): ${(await result.stderr()).trim()}`,
+        );
+      }
+      ffmpegReady = true;
     }
 
-    const { workflowRunId } = getWorkflowMetadata();
-    await writeLog(writer, `${imageLabel} Step: Uploading image.`);
-    const blob = await put(
-      `dance-frames/${workflowRunId}/${frameNumber}`,
-      Buffer.from(frame.uint8Array),
-      {
-        access: "public",
-        allowOverwrite: true,
-        contentType: frame.mediaType,
-      },
-    );
-    await writeLog(writer, `${imageLabel} Step: Uploaded image.`);
-    const frameWriter = getWritable<WorkflowLogEntry>({
-      namespace: "frames",
-    }).getWriter();
-    try {
-      await writeLog(frameWriter, blob.url);
-    } finally {
-      frameWriter.releaseLock();
-    }
+    const sandbox = await Sandbox.getOrCreate({
+      image: "vercel/sandbox/node:26",
+      mounts: { "/data": drive },
+      name: "make-them-dance-sandbox",
+      onCreate: ensureFfmpeg,
+      onResume: ensureFfmpeg,
+      persistent: true,
+      region: drive.region,
+      resume: true,
+    });
+    if (!ffmpegReady) await ensureFfmpeg(sandbox);
+    await writeWorkflowLog("Sandbox", "Ready.");
+    return sandbox;
+  });
+}
+
+async function writeImagesToDriveStep(
+  sandbox: Sandbox,
+  originalImage: DanceImage,
+  frameUrls: string[],
+) {
+  "use step";
+  return withStepErrorLogging(
+    "Sandbox",
+    "Writing images to drive",
+    async () => {
+      const { workflowRunId } = getWorkflowMetadata();
+      const directory = `/data/${workflowRunId}`;
+
+      async function writeImage(name: string, image: DanceImage) {
+        const extension = /^image\/([a-z0-9]+)(?:[+;]|$)/.exec(
+          image.mediaType.toLowerCase(),
+        )?.[1];
+        const filename = extension ? `${name}.${extension}` : name;
+        const path = `${directory}/${filename}`;
+        await sandbox.fs.writeFile(path, image.data);
+        return path;
+      }
+
+      await writeWorkflowLog("Sandbox", "Writing images to drive.");
+      await sandbox.fs.mkdir(directory, { recursive: true });
+      await writeImage("original", originalImage);
+      const framePaths: string[] = [];
+      for (const [index, frameUrl] of frameUrls.entries()) {
+        const number = String(index + 1).padStart(2, "0");
+        framePaths.push(
+          await writeImage(`frame-${number}`, await fetchImage(frameUrl)),
+        );
+      }
+      await writeWorkflowLog("Sandbox", "Images written to drive.");
+      return framePaths;
+    },
+  );
+}
+
+async function renderOutputStep(
+  sandbox: Sandbox,
+  framePaths: string[],
+  format: OutputFormat,
+) {
+  "use step";
+  return withStepErrorLogging(
+    "Sandbox",
+    `Rendering ${format} output`,
+    async () => {
+      const frameCount = 16;
+      const durationSeconds = 5;
+      if (framePaths.length !== frameCount) {
+        throw new Error(
+          `Expected ${frameCount} dance frames, got ${framePaths.length}.`,
+        );
+      }
+
+      const { workflowRunId } = getWorkflowMetadata();
+      const filename = `dance.${format}`;
+      const outputPath = `/data/${workflowRunId}/${filename}`;
+      const frameRate = `${frameCount}/${durationSeconds}`;
+      const frameDuration = `${durationSeconds}/${frameCount}`;
+      const frameSize = 720;
+      const normalizeFrame = [
+        "trim=end_frame=1",
+        "setpts=0",
+        `scale=${frameSize}:${frameSize}:force_original_aspect_ratio=decrease`,
+        `pad=${frameSize}:${frameSize}:(ow-iw)/2:(oh-ih)/2`,
+        "setsar=1",
+        "format=rgb24",
+      ].join(",");
+      const frameFilters = framePaths.map(
+        (_, index) => `[${index}:v]${normalizeFrame}[frame${index}]`,
+      );
+      const frameInputs = framePaths
+        .map((_, index) => `[frame${index}]`)
+        .join("");
+      const timeline = [
+        ...frameFilters,
+        `${frameInputs}concat=n=${frameCount},settb=${frameDuration},setpts=N`,
+      ].join(";");
+      const inputArgs = framePaths.flatMap((path) => ["-i", path]);
+      const config = getFfmpegConfig(format, {
+        durationSeconds,
+        frameCount,
+        frameRate,
+        timeline,
+      });
+
+      await writeWorkflowLog("Sandbox", `Encoding ${config.label}.`);
+      const command = await sandbox.runCommand("ffmpeg", [
+        "-loglevel",
+        "error",
+        "-nostdin",
+        "-y",
+        ...inputArgs,
+        "-filter_complex_threads",
+        "1",
+        "-filter_complex",
+        config.filters,
+        "-an",
+        ...config.args,
+        outputPath,
+      ]);
+      if (command.exitCode !== 0) {
+        throw new Error(
+          `FFmpeg failed encoding ${config.label} (exit ${command.exitCode}): ${(await command.stderr()).trim()}`,
+        );
+      }
+
+      await writeWorkflowLog("Sandbox", `${config.label}: Uploading.`);
+      const data = await sandbox.fs.readFile(outputPath);
+      const blob = await put(
+        `dance-output/${workflowRunId}/${filename}`,
+        data,
+        {
+          access: "public",
+          allowOverwrite: true,
+          contentType: config.contentType,
+        },
+      );
+
+      const writer = getWritable<string>({ namespace: "output" }).getWriter();
+      try {
+        await writer.write(blob.url);
+      } finally {
+        writer.releaseLock();
+      }
+      await writeWorkflowLog("Sandbox", `${config.label} uploaded.`);
+      return blob.url;
+    },
+  );
+}
+
+function getFfmpegConfig(
+  format: OutputFormat,
+  options: {
+    durationSeconds: number;
+    frameCount: number;
+    frameRate: string;
+    timeline: string;
+  },
+) {
+  const { durationSeconds, frameCount, frameRate, timeline } = options;
+  const gifDuration = durationSeconds * 100;
+  const gifFinalDelay =
+    gifDuration - Math.round((gifDuration * (frameCount - 1)) / frameCount);
+  const outputs = {
+    gif: {
+      args: ["-r", frameRate, "-final_delay", String(gifFinalDelay)],
+      contentType: "image/gif",
+      filters: `${timeline},split[gif][palette];[palette]palettegen[colors];[gif][colors]paletteuse`,
+      label: "GIF",
+    },
+    mp4: {
+      args: [
+        "-r",
+        frameRate,
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+      ],
+      contentType: "video/mp4",
+      filters: timeline,
+      label: "MP4",
+    },
+    webm: {
+      args: [
+        "-fps_mode",
+        "passthrough",
+        "-enc_time_base",
+        "1/1000",
+        "-c:v",
+        "libvpx",
+        "-pix_fmt",
+        "yuv420p",
+        "-crf",
+        "18",
+        "-b:v",
+        "2M",
+      ],
+      contentType: "video/webm",
+      filters: `${timeline},fps=${frameRate},settb=1/1000,setpts=floor(N*${durationSeconds * 1000}/${frameCount})`,
+      label: "WebM",
+    },
+  };
+
+  return outputs[format];
+}
+
+async function writeLog(
+  writer: WritableStreamDefaultWriter<string>,
+  category: WorkflowLogCategory,
+  message: string,
+  timestamp = new Date(),
+) {
+  const log: WorkflowLog = [timestamp.toISOString(), category, message];
+  const serialized = JSON.stringify(log);
+  debug(serialized);
+  await writer.write(serialized);
+}
+
+async function writeWorkflowLog(
+  category: WorkflowLogCategory,
+  message: string,
+  timestamp?: Date,
+) {
+  const writer = getWritable<string>({ namespace: "logs" }).getWriter();
+  try {
+    await writeLog(writer, category, message, timestamp);
   } finally {
     writer.releaseLock();
   }
 }
 
-async function prepareSandboxStep() {
-  "use step";
-  await logStep("Step: Preparing sandbox.");
-  const drive = await Drive.getOrCreate({ name: "make-them-dance-drive" });
-  let ffmpegReady = false;
+async function logStepFailure(
+  category: WorkflowLogCategory,
+  operation: string,
+  error: unknown,
+) {
+  const reason =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : "Unknown error";
+  const message = `${operation} failed: ${reason}`;
 
-  async function ensureFfmpeg(sandbox: Sandbox) {
-    const result = await sandbox.runCommand({
-      args: [
-        "/var/lib/apt/make-them-dance-ffmpeg.lock",
-        "sh",
-        "-c",
-        "ffmpeg -version >/dev/null 2>&1 || { apt-get update && apt-get install -y ffmpeg && ffmpeg -version; }",
-      ],
-      cmd: "flock",
-      sudo: true,
-    });
-    if (result.exitCode !== 0) {
-      throw new Error(
-        `FFmpeg setup failed (exit ${result.exitCode}): ${(await result.stderr()).trim()}`,
-      );
-    }
-    ffmpegReady = true;
+  try {
+    await writeWorkflowLog(category, message);
+  } catch (logError) {
+    console.error(message, logError);
   }
-
-  const sandbox = await Sandbox.getOrCreate({
-    image: "vercel/sandbox/node:26",
-    mounts: { "/data": drive },
-    name: "make-them-dance-sandbox",
-    onCreate: ensureFfmpeg,
-    onResume: ensureFfmpeg,
-    persistent: true,
-    region: drive.region,
-    resume: true,
-  });
-  if (!ffmpegReady) await ensureFfmpeg(sandbox);
-  await logStep("Step: Sandbox ready.");
+  return new FatalError(message);
 }
 
-async function writeLog(
-  writer: WritableStreamDefaultWriter<WorkflowLogEntry>,
-  message: string,
-  timestamp = new Date(),
+async function withStepErrorLogging<T>(
+  category: WorkflowLogCategory,
+  operation: string,
+  run: () => Promise<T>,
 ) {
-  debug(message);
-  await writer.write({ message, timestamp: timestamp.toISOString() });
+  try {
+    return await run();
+  } catch (error) {
+    throw await logStepFailure(category, operation, error);
+  }
 }
 
 async function closeLogStep() {
   "use step";
-  await Promise.all([
-    getWritable<WorkflowLogEntry>({ namespace: "logs" }).close(),
-    getWritable<WorkflowLogEntry>({ namespace: "frames" }).close(),
-    getWritable<string>({ namespace: "original-image" }).close(),
-  ]);
+  let failure: FatalError | undefined;
+  for (const namespace of ["frames", "original-image", "output", "logs"]) {
+    try {
+      await getWritable({ namespace }).close();
+    } catch (error) {
+      const fatal = await logStepFailure(
+        "Workflow",
+        `Closing ${namespace} stream`,
+        error,
+      );
+      failure ??= fatal;
+    }
+  }
+  if (failure) throw failure;
 }

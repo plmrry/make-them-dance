@@ -1,0 +1,54 @@
+"use client";
+
+import React from "react";
+
+export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
+  const [confirming, setConfirming] = React.useState(false);
+  const [error, setError] = React.useState<string>();
+  const [pending, startTransition] = React.useTransition();
+
+  return (
+    <section
+      aria-labelledby="delete-workflow-heading"
+      className="grid w-full grid-cols-1 gap-8"
+    >
+      <h2
+        className="text-center text-3xl font-semibold"
+        id="delete-workflow-heading"
+      >
+        Delete
+      </h2>
+      <button
+        className="w-full rounded-xl py-4 outline outline-muted-foreground enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
+        data-confirming={confirming || undefined}
+        disabled={pending}
+        onClick={() => {
+          if (!confirming) {
+            setConfirming(true);
+            return;
+          }
+
+          startTransition(async () => {
+            setError(undefined);
+            setError(await props.deleteAction());
+          });
+        }}
+        type="button"
+      >
+        {pending
+          ? "Deleting…"
+          : confirming
+            ? "Are you sure?"
+            : "Delete workflow"}
+      </button>
+      {error ? (
+        <p
+          className="text-center text-sm text-red-700 dark:text-red-400"
+          role="alert"
+        >
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}
