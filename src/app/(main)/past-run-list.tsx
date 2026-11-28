@@ -51,28 +51,35 @@ export async function PastRunList(props: { currentRunId?: string }) {
         return (
           <React.Fragment key={runId}>
             <div
-              aria-current={isCurrent ? "page" : undefined}
-              className="flex items-center rounded-l-lg aria-[current=page]:bg-accent aria-[current=page]:pl-3"
+              aria-current={isCurrent}
+              className="grid place-items-center self-center rounded-full bg-primary px-2 py-3 text-xs leading-0 text-background not-aria-current:invisible"
             >
-              <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-primary-foreground not-in-aria-current:invisible">
-                This Run
-              </span>
+              {/* <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-primary-foreground"> */}
+              This Run
+              {/* </span> */}
             </div>
             <Link
-              aria-current={isCurrent ? "page" : undefined}
-              className="flex items-center px-3 py-2 font-mono text-sm wrap-anywhere underline aria-[current=page]:bg-accent"
+              aria-current={isCurrent}
+              className="flex items-center bg-accent px-3 py-2 font-mono text-sm wrap-anywhere underline decoration-dotted underline-offset-2 not-aria-current:opacity-50"
               href={`/run/${encodeURIComponent(runId)}`}
               prefetch={false}
             >
               {runId}
             </Link>
-            <time
-              aria-current={isCurrent ? "page" : undefined}
-              className="flex items-center justify-end rounded-r-lg px-3 py-2 text-sm whitespace-nowrap text-muted-foreground aria-[current=page]:bg-accent"
-              dateTime={createdAt.toISOString()}
+            <Link
+              aria-current={isCurrent}
+              className="underline decoration-dotted underline-offset-2 not-aria-current:opacity-50"
+              href={`/run/${encodeURIComponent(runId)}`}
+              prefetch={false}
             >
-              {formatRelativeTime(createdAt.getTime(), now)}
-            </time>
+              <time
+                aria-current={isCurrent}
+                className="flex items-center justify-end rounded-r-lg bg-accent px-3 py-2 text-sm whitespace-nowrap text-foreground not-aria-current:opacity-50"
+                dateTime={createdAt.toISOString()}
+              >
+                {formatRelativeTime(createdAt.getTime(), now)}
+              </time>
+            </Link>
           </React.Fragment>
         );
       })}
