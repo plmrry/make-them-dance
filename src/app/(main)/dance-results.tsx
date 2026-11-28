@@ -1,7 +1,8 @@
 "use client";
 
-import { FrameGrid, useFrameProgress } from "./frame-grid";
+import { FrameGrid } from "./frame-grid";
 import { OutputVideo } from "./output-video";
+import { useFrameProgress } from "./use-frame-progress";
 
 export function DanceResults(props: { runId?: string }) {
   const { complete, frames, pending } = useFrameProgress(props.runId);

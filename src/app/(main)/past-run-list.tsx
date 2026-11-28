@@ -1,4 +1,6 @@
 import React from "react";
+import { Checkbox } from "@base-ui/react/checkbox";
+import { Check } from "lucide-react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { getWorld } from "workflow/runtime";
@@ -45,20 +47,14 @@ export async function PastRunList(props: { currentRunId?: string }) {
   }
 
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 gap-y-1">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] place-content-center gap-x-4 gap-y-1">
       {history.map(({ createdAt, runId }) => {
         const isCurrent = runId === props.currentRunId;
         return (
           <React.Fragment key={runId}>
-            <div
-              aria-current={isCurrent}
-              className="grid place-items-center self-center rounded-full bg-primary px-2 py-3 text-xs leading-0 whitespace-nowrap text-background not-aria-current:invisible"
-            >
-              This Run
-            </div>
             <Link
               aria-current={isCurrent}
-              className="truncate bg-accent px-3 py-2 font-mono text-sm underline decoration-dotted underline-offset-2 not-aria-current:opacity-50"
+              className="truncate underline decoration-dotted underline-offset-2 not-aria-current:opacity-50 aria-current:font-bold"
               href={`/run/${encodeURIComponent(runId)}`}
               prefetch={false}
             >
@@ -66,15 +62,12 @@ export async function PastRunList(props: { currentRunId?: string }) {
             </Link>
             <Link
               aria-current={isCurrent}
-              className="underline decoration-dotted underline-offset-2 not-aria-current:opacity-50"
+              className="text-right underline decoration-dotted underline-offset-2 not-aria-current:opacity-50 aria-current:font-bold"
               href={`/run/${encodeURIComponent(runId)}`}
               prefetch={false}
+              scroll={false}
             >
-              <time
-                aria-current={isCurrent}
-                className="flex items-center justify-end rounded-r-lg bg-accent px-3 py-2 text-sm whitespace-nowrap text-foreground not-aria-current:opacity-50"
-                dateTime={createdAt.toISOString()}
-              >
+              <time dateTime={createdAt.toISOString()}>
                 {formatRelativeTime(createdAt.getTime(), now)}
               </time>
             </Link>

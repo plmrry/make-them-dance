@@ -73,12 +73,6 @@ export async function Main(props: { runId?: string }) {
   return (
     <>
       <ImageUploadResults isHome={!props.runId}>
-        <div>
-          <span>Workflow Run ID: </span>
-          {props.runId ?? (
-            <span className="text-muted-foreground">Pending</span>
-          )}
-        </div>
         <div className="grid w-full grid-cols-1 gap-4">
           <h2 className="text-center text-3xl font-semibold">Workflow</h2>
           <WorkflowLogs runId={props.runId} />
