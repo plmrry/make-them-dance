@@ -35,7 +35,6 @@ export type WorkflowLog = [
   message: string,
 ];
 type DanceImage = { data: Uint8Array; mediaType: string };
-const frameCount = 16;
 const outputFormats = ["gif", "mp4", "webm"] as const;
 type OutputFormat = (typeof outputFormats)[number];
 type RecordResults<Id extends number | string> = {
@@ -71,10 +70,10 @@ export async function makeThemDanceWorkflow(imageUrl: string) {
       runAgentStep(imageUrl, move, id),
     );
 
+    const frameUrls = frames.successes.map(({ value }) => value);
     let outputs: DanceResult["outputs"] = { failures: [], successes: [] };
-    if (frames.failures.length === 0) {
+    if (frameUrls.length > 0) {
       const sandbox = await prepareSandboxStep();
-      const frameUrls = frames.successes.map(({ value }) => value);
       const framePaths = await writeImagesToDriveStep(
         sandbox,
         imageUrl,
@@ -85,7 +84,10 @@ export async function makeThemDanceWorkflow(imageUrl: string) {
         ({ id }) => renderOutputStep(sandbox, framePaths, id),
       );
     } else {
-      await logStep("Workflow", "Skipped rendering because frames failed.");
+      await logStep(
+        "Workflow",
+        "Skipped rendering because no frames were generated.",
+      );
     }
 
     const outputUrls: Partial<Record<OutputFormat, string>> = {};
@@ -391,9 +393,10 @@ async function renderOutputStep(
     `${logPrefix} Rendering output`,
     async () => {
       const durationSeconds = 5;
-      if (framePaths.length !== frameCount) {
+      const frameCount = framePaths.length;
+      if (frameCount === 0) {
         throw new Error(
-          `Expected ${frameCount} dance frames, got ${framePaths.length}.`,
+          "At least one dance frame is required to render an output.",
         );
       }
 
@@ -510,10 +513,8 @@ function getFfmpegConfig(
     },
     webm: {
       args: [
-        "-fps_mode",
-        "passthrough",
-        "-enc_time_base",
-        "1/1000",
+        "-r",
+        frameRate,
         "-c:v",
         "libvpx",
         "-pix_fmt",
@@ -524,7 +525,7 @@ function getFfmpegConfig(
         "2M",
       ],
       contentType: "video/webm",
-      filters: `${timeline},fps=${frameRate},settb=1/1000,setpts=floor(N*${durationSeconds * 1000}/${frameCount})`,
+      filters: timeline,
     },
   };
 
