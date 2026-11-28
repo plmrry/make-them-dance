@@ -52,17 +52,15 @@ export async function PastRunList(props: { currentRunId?: string }) {
           <React.Fragment key={runId}>
             <div
               aria-current={isCurrent ? "page" : undefined}
-              className="flex items-center rounded-l-lg aria-current:bg-accent aria-current:pl-3"
+              className="flex items-center rounded-l-lg aria-[current=page]:bg-accent aria-[current=page]:pl-3"
             >
-              {isCurrent ? (
-                <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-primary-foreground">
-                  This Run
-                </span>
-              ) : null}
+              <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-primary-foreground not-in-aria-current:invisible">
+                This Run
+              </span>
             </div>
             <Link
               aria-current={isCurrent ? "page" : undefined}
-              className="flex items-center px-3 py-2 font-mono text-sm wrap-anywhere underline aria-current:bg-accent"
+              className="flex items-center px-3 py-2 font-mono text-sm wrap-anywhere underline aria-[current=page]:bg-accent"
               href={`/run/${encodeURIComponent(runId)}`}
               prefetch={false}
             >
@@ -70,7 +68,7 @@ export async function PastRunList(props: { currentRunId?: string }) {
             </Link>
             <time
               aria-current={isCurrent ? "page" : undefined}
-              className="flex items-center justify-end rounded-r-lg px-3 py-2 text-sm whitespace-nowrap text-muted-foreground aria-current:bg-accent"
+              className="flex items-center justify-end rounded-r-lg px-3 py-2 text-sm whitespace-nowrap text-muted-foreground aria-[current=page]:bg-accent"
               dateTime={createdAt.toISOString()}
             >
               {formatRelativeTime(createdAt.getTime(), now)}
