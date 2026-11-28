@@ -43,7 +43,7 @@ function createOriginalImageSource(runId?: string) {
       if (!runId) return () => {};
 
       const events = new EventSource(
-        `/api/original-image/${encodeURIComponent(runId)}`,
+        `/run/${encodeURIComponent(runId)}/original-image`,
       );
       events.addEventListener("message", (event: MessageEvent<string>) => {
         url = JSON.parse(event.data);

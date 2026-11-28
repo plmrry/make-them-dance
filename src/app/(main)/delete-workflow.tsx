@@ -6,6 +6,22 @@ export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
   const [confirming, setConfirming] = React.useState(false);
   const [error, setError] = React.useState<string>();
   const [pending, startTransition] = React.useTransition();
+  const buttonRef = React.useRef<HTMLButtonElement>(null);
+
+  const handleOutsideClick = React.useCallback((event: MouseEvent) => {
+    const button = buttonRef.current;
+    if (button && !event.composedPath().includes(button)) {
+      setConfirming(false);
+      setError(undefined);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!confirming || pending) return;
+
+    document.addEventListener("click", handleOutsideClick, true);
+    return () => document.removeEventListener("click", handleOutsideClick, true);
+  }, [confirming, handleOutsideClick, pending]);
 
   return (
     <section
@@ -33,6 +49,7 @@ export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
             setError(await props.deleteAction());
           });
         }}
+        ref={buttonRef}
         type="button"
       >
         {pending

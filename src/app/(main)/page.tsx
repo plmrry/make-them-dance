@@ -1,9 +1,61 @@
 import React from "react";
+import { revalidatePath } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
+import { getRun } from "workflow/api";
+import { WorkflowRunNotFoundError } from "workflow/errors";
 import { DanceResults } from "./dance-results";
 import { debug } from "./debug";
+import { DeleteWorkflow } from "./delete-workflow";
 import { ImageUploadResults } from "./image-upload";
 import { PastRunList } from "./past-run-list";
+import { makeThemDanceWorkflow } from "./workflow";
 import { WorkflowLogs } from "./workflow-logs";
+
+function canDeleteLocalRuns() {
+  const world = process.env.WORKFLOW_TARGET_WORLD;
+  return (
+    process.env.NODE_ENV === "development" &&
+    !process.env.VERCEL_DEPLOYMENT_ID &&
+    (!world || world === "local")
+  );
+}
+
+async function deleteWorkflowAction(runId: string) {
+  "use server";
+  if (!canDeleteLocalRuns())
+    return "Workflow deletion is only available locally.";
+
+  try {
+    const run = getRun(runId);
+    const { workflowId } = makeThemDanceWorkflow as {
+      workflowId: string;
+    } & typeof makeThemDanceWorkflow;
+    if ((await run.workflowName) !== workflowId)
+      return "Workflow run not found.";
+
+    const result = await run.delete();
+    switch (result.outcome) {
+      case "already_deleted":
+      case "deleted":
+      case "not_created":
+        break;
+      case "failed":
+        debug("Workflow deletion failed", runId, result);
+        return "Could not delete the workflow.";
+      case "not_found":
+        return "Workflow run not found.";
+      case "skipped":
+        return "Wait for this workflow to finish before deleting it.";
+    }
+  } catch (error) {
+    if (WorkflowRunNotFoundError.is(error)) return "Workflow run not found.";
+    debug("Workflow deletion failed", runId, error);
+    return "Could not delete the workflow.";
+  }
+
+  revalidatePath("/");
+  redirect("/", RedirectType.replace);
+}
 
 export default function Page(props: PageProps<"/" | "/run/[runId]">) {
   return (
@@ -53,6 +105,12 @@ export async function Main(props: { runId?: string }) {
           <PastRunList currentRunId={props.runId} />
         </React.Suspense>
       </section>
+      {props.runId && canDeleteLocalRuns() ? (
+        <DeleteWorkflow
+          deleteAction={deleteWorkflowAction.bind(null, props.runId)}
+          key={props.runId}
+        />
+      ) : null}
     </>
   );
 }
