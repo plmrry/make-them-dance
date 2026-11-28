@@ -5,6 +5,20 @@ import { getWorkflowMetadata, getWritable } from "workflow";
 import { planDance } from "./dance-moves";
 import debug from "./debug";
 
+const agent = new WorkflowAgent({
+  instructions: `
+You are taking the image of a person and turning it into that person doing a single dance move, as an image.
+Keep the entire dancer in view, with room around their head, hands, and feet.
+Preserve the dancer's appearance, camera angle, background, and lighting. Extend the scene if the photo is tightly cropped.
+Return one edited image.
+`,
+  model: "google/gemini-3.1-flash-lite-image",
+  providerOptions: {
+    google: { responseModalities: ["TEXT", "IMAGE"] },
+  },
+  reasoning: "low",
+});
+
 export type WorkflowLogEntry = { message: string; timestamp: string };
 
 export async function makeThemDanceWorkflow(imageUrl: string) {
@@ -85,20 +99,6 @@ async function runAgentStep(
   }).getWriter();
 
   try {
-    const agent = new WorkflowAgent({
-      instructions: `
-You are taking the image of a person and turning it into that person doing a single dance move, as an image.
-Keep the entire dancer in view, with room around their head, hands, and feet.
-Preserve the dancer's appearance, camera angle, background, and lighting. Extend the scene if the photo is tightly cropped.
-Return one edited image.
-`,
-      model: "google/gemini-3.1-flash-lite-image",
-      providerOptions: {
-        google: { responseModalities: ["TEXT", "IMAGE"] },
-      },
-      reasoning: "low",
-    });
-
     await writeLog(writer, `${imageLabel} Step: Starting agent.`);
     const result = await agent.generate({
       messages: [
@@ -173,6 +173,7 @@ Return one edited image.
 
 async function prepareSandboxStep() {
   "use step";
+  await logStep("Step: Preparing sandbox.");
   const drive = await Drive.getOrCreate({ name: "make-them-dance-drive" });
   let ffmpegReady = false;
 
@@ -206,6 +207,7 @@ async function prepareSandboxStep() {
     resume: true,
   });
   if (!ffmpegReady) await ensureFfmpeg(sandbox);
+  await logStep("Step: Sandbox ready.");
 }
 
 async function writeLog(
