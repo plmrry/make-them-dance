@@ -99,12 +99,21 @@ export async function Main(props: { runId?: string }) {
           <PastRunList currentRunId={props.runId} />
         </React.Suspense>
       </section>
-      {props.runId && canDeleteLocalRuns() ? (
-        <DeleteWorkflow
-          deleteAction={deleteWorkflowAction.bind(null, props.runId)}
-          key={props.runId}
-        />
-      ) : null}
+      <DeleteWorkflow
+        deleteAction={
+          props.runId && canDeleteLocalRuns()
+            ? deleteWorkflowAction.bind(null, props.runId)
+            : undefined
+        }
+        disabledReason={
+          !props.runId
+            ? "Open a run from Past Runs to manage it."
+            : !canDeleteLocalRuns()
+              ? "Only local development runs can be deleted."
+              : undefined
+        }
+        key={props.runId ?? "home"}
+      />
     </>
   );
 }

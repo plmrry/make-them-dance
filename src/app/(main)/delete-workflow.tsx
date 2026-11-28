@@ -2,7 +2,13 @@
 
 import React from "react";
 
-export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
+export function DeleteWorkflow({
+  deleteAction,
+  disabledReason,
+}: {
+  deleteAction?: () => Promise<string>;
+  disabledReason?: string;
+}) {
   const [confirming, setConfirming] = React.useState(false);
   const [error, setError] = React.useState<string>();
   const [pending, startTransition] = React.useTransition();
@@ -33,13 +39,15 @@ export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
         className="text-center text-3xl font-semibold"
         id="delete-workflow-heading"
       >
-        Delete
+        Admin
       </h2>
       <button
         className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
         data-confirming={confirming || undefined}
-        disabled={pending}
+        aria-describedby={disabledReason ? "delete-disabled-reason" : undefined}
+        disabled={pending || !deleteAction}
         onClick={() => {
+          if (!deleteAction) return;
           if (!confirming) {
             setConfirming(true);
             return;
@@ -47,7 +55,7 @@ export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
 
           startTransition(async () => {
             setError(undefined);
-            setError(await props.deleteAction());
+            setError(await deleteAction());
           });
         }}
         ref={buttonRef}
@@ -59,6 +67,14 @@ export function DeleteWorkflow(props: { deleteAction: () => Promise<string> }) {
             ? "Are you sure?"
             : "Delete workflow run"}
       </button>
+      {disabledReason ? (
+        <p
+          id="delete-disabled-reason"
+          className="text-center text-sm text-muted-foreground"
+        >
+          {disabledReason}
+        </p>
+      ) : null}
       {error ? (
         <p
           className="text-center text-sm text-red-700 dark:text-red-400"
