@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import * as d3 from "d3";
 import { getRun } from "workflow/api";
 
 type WorkflowEventData = readonly string[] | string;
@@ -22,7 +23,7 @@ export async function streamWorkflowEvents<T>(
   let offset =
     Number.isSafeInteger(lastOffset + 1) && lastOffset >= 0
       ? lastOffset + 1
-      : Math.max(0, tailIndex + 1 + recentStartIndex);
+      : (d3.max([0, tailIndex + 1 + recentStartIndex]) ?? 0);
   const active = status === "pending" || status === "running";
   if (!active && tailIndex < offset) return new Response(null, { status: 204 });
 

@@ -1,7 +1,10 @@
 "use client";
 
+import * as d3 from "d3";
 import Image from "next/image";
 import { frameCount } from "./use-frame-progress";
+
+const frameIndices = d3.range(frameCount);
 
 export function FrameGrid(props: {
   frames: readonly string[];
@@ -10,10 +13,10 @@ export function FrameGrid(props: {
   return (
     <div
       aria-label="Dance frames"
-      className="grid aspect-square grid-cols-4 grid-rows-4 [rule:solid_thin_rgb(from_white_r_g_b/40%)] gap-4"
+      className="grid aspect-square grid-cols-4 grid-rows-4 gap-4 [rule:solid_thin_rgb(from_white_r_g_b/40%)]"
       role="group"
     >
-      {Array.from({ length: frameCount }, (_, index) => (
+      {frameIndices.map((index) => (
         <div
           aria-busy={
             (props.pending && index === props.frames.length) || undefined

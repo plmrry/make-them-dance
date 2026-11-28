@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
+import * as d3 from "d3";
 import type { WorkflowLog } from "./workflow";
 import { formatRelativeTime } from "./format-relative-time";
 
 const second = 1_000;
+const minimumTimeWidth = 10;
 
 function createLogSource(runId?: string) {
   const logs: { entry: WorkflowLog; offset: number }[] = [];
@@ -26,10 +28,9 @@ function createLogSource(runId?: string) {
             time: formatRelativeTime(Date.parse(timestamp), now),
           }),
         );
-        const timeWidth = timedLogs.reduce(
-          (width, { time }) => Math.max(width, time.length),
-          10,
-        );
+        const longestTime = d3.max(timedLogs, ({ time }) => time.length);
+        const timeWidth =
+          d3.max([minimumTimeWidth, longestTime ?? 0]) ?? minimumTimeWidth;
         text = timedLogs
           .map(({ category, message, offset, time }) => {
             const index = String(offset).padStart(3);

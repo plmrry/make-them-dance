@@ -6,7 +6,7 @@ import { FatalError, getWorkflowMetadata, getWritable } from "workflow";
 import { planDance } from "./dance-moves";
 import debug from "./debug";
 
-const formatImageNumber = format("2d");
+const formatImageNumber = format("d");
 const agent = new WorkflowAgent({
   instructions: `
 You are taking the image of a person and turning it into that person doing a single dance move, as an image.
@@ -30,6 +30,11 @@ export type WorkflowLog = [
 ];
 type DanceImage = { data: Uint8Array; mediaType: string };
 type OutputFormat = "gif" | "mp4" | "webm";
+const outputLabels: Record<OutputFormat, string> = {
+  gif: "GIF",
+  mp4: "MP4",
+  webm: "WebM",
+};
 
 export async function makeThemDanceWorkflow(imageUrl: string) {
   "use workflow";
@@ -113,10 +118,10 @@ async function runAgentStep(
   frameNumber: number,
 ) {
   "use step";
-  const imageLabel = `Image ${formatImageNumber(frameNumber)}:`;
+  const imageNumber = formatImageNumber(frameNumber);
   return withStepErrorLogging(
     "Step",
-    `${imageLabel} Creating frame`,
+    `Creating image ${imageNumber}`,
     async () => {
       const writer = getWritable<string>({
         namespace: "logs",
@@ -137,37 +142,41 @@ async function runAgentStep(
             },
           ],
           onEnd() {
-            return writeLog(writer, "Agent", `${imageLabel} Agent completed.`);
-          },
-          onStart() {
-            return writeLog(writer, "Agent", `${imageLabel} Agent started.`);
-          },
-          onStepEnd() {
             return writeLog(
               writer,
               "Agent",
-              `${imageLabel} Agent created image.`,
+              `Finished work on image ${imageNumber}.`,
             );
+          },
+          onStart() {
+            return writeLog(
+              writer,
+              "Agent",
+              `Started work on image ${imageNumber}.`,
+            );
+          },
+          onStepEnd() {
+            return writeLog(writer, "Agent", `Created image ${imageNumber}.`);
           },
           onStepStart() {
             return writeLog(
               writer,
               "Agent",
-              `${imageLabel} Agent started creating image.`,
+              `Started creating image ${imageNumber}.`,
             );
           },
           onToolExecutionEnd({ durationMs, success, toolCall }) {
             return writeLog(
               writer,
               "Agent",
-              `${imageLabel} Tool finished: ${toolCall.toolName} (success: ${success}, duration: ${durationMs} ms)`,
+              `Tool ${toolCall.toolName} finished for image ${imageNumber} (success: ${success}, duration: ${durationMs} ms).`,
             );
           },
           onToolExecutionStart({ toolCall }) {
             return writeLog(
               writer,
               "Agent",
-              `${imageLabel} Calling tool: ${toolCall.toolName}`,
+              `Calling tool ${toolCall.toolName} for image ${imageNumber}.`,
             );
           },
         });
@@ -179,7 +188,7 @@ async function runAgentStep(
         }
 
         const { workflowRunId } = getWorkflowMetadata();
-        await writeLog(writer, "Step", `${imageLabel} Uploading.`);
+        await writeLog(writer, "Step", `Uploading image ${imageNumber}.`);
         const blob = await put(
           `dance-frames/${workflowRunId}/${frameNumber}`,
           Buffer.from(frame.uint8Array),
@@ -189,7 +198,7 @@ async function runAgentStep(
             contentType: frame.mediaType,
           },
         );
-        await writeLog(writer, "Step", `${imageLabel} Uploaded.`);
+        await writeLog(writer, "Step", `Uploaded image ${imageNumber}.`);
         const frameWriter = getWritable<WorkflowLogEntry>({
           namespace: "frames",
         }).getWriter();
@@ -297,9 +306,10 @@ async function renderOutputStep(
   format: OutputFormat,
 ) {
   "use step";
+  const logPrefix = `${outputLabels[format]}:`;
   return withStepErrorLogging(
     "Sandbox",
-    `Rendering ${format} output`,
+    `${logPrefix} Rendering output`,
     async () => {
       const frameCount = 16;
       const durationSeconds = 5;
@@ -341,7 +351,7 @@ async function renderOutputStep(
         timeline,
       });
 
-      await writeWorkflowLog("Sandbox", `Encoding ${config.label}.`);
+      await writeWorkflowLog("Sandbox", `${logPrefix} Encoding.`);
       const command = await sandbox.runCommand("ffmpeg", [
         "-loglevel",
         "error",
@@ -358,11 +368,11 @@ async function renderOutputStep(
       ]);
       if (command.exitCode !== 0) {
         throw new Error(
-          `FFmpeg failed encoding ${config.label} (exit ${command.exitCode}): ${(await command.stderr()).trim()}`,
+          `FFmpeg failed (exit ${command.exitCode}): ${(await command.stderr()).trim()}`,
         );
       }
 
-      await writeWorkflowLog("Sandbox", `${config.label}: Uploading.`);
+      await writeWorkflowLog("Sandbox", `${logPrefix} Uploading.`);
       const data = await sandbox.fs.readFile(outputPath);
       const blob = await put(
         `dance-output/${workflowRunId}/${filename}`,
@@ -380,7 +390,7 @@ async function renderOutputStep(
       } finally {
         writer.releaseLock();
       }
-      await writeWorkflowLog("Sandbox", `${config.label} uploaded.`);
+      await writeWorkflowLog("Sandbox", `${logPrefix} Uploaded.`);
       return blob.url;
     },
   );
@@ -404,7 +414,6 @@ function getFfmpegConfig(
       args: ["-r", frameRate, "-final_delay", String(gifFinalDelay)],
       contentType: "image/gif",
       filters: `${timeline},split[gif][palette];[palette]palettegen[colors];[gif][colors]paletteuse`,
-      label: "GIF",
     },
     mp4: {
       args: [
@@ -419,7 +428,6 @@ function getFfmpegConfig(
       ],
       contentType: "video/mp4",
       filters: timeline,
-      label: "MP4",
     },
     webm: {
       args: [
@@ -438,7 +446,6 @@ function getFfmpegConfig(
       ],
       contentType: "video/webm",
       filters: `${timeline},fps=${frameRate},settb=1/1000,setpts=floor(N*${durationSeconds * 1000}/${frameCount})`,
-      label: "WebM",
     },
   };
 

@@ -66,5 +66,7 @@ const moves = {
 export function planDance() {
   const categories = Object.keys(moves) as (keyof typeof moves)[];
   const shuffled = d3.shuffler(d3.randomLcg())(categories);
-  return shuffled.slice(0, 4).flatMap((category) => [...moves[category]]);
+  return d3.merge<string>(
+    shuffled.slice(0, 4).map((category) => moves[category]),
+  );
 }
