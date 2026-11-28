@@ -22,7 +22,7 @@ export function WorkflowLogs(props: { runId?: string }) {
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/60" />
         <Dialog.Popup className="fixed inset-0 z-50 m-auto flex h-[90dvh] w-[min(90dvw,40rem)] flex-col overflow-hidden rounded-lg border border-muted-foreground/50 bg-background text-foreground shadow-xl">
           <Dialog.Title className="shrink-0 border-b border-muted-foreground/50 p-3 text-center text-2xl font-semibold">
-            Workflow
+            Logs
           </Dialog.Title>
           <div
             aria-label="Workflow log entries"
