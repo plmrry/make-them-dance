@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
 import * as d3 from "d3";
+import React from "react";
 import type { WorkflowLog } from "./workflow";
 import { formatRelativeTime } from "./format-relative-time";
 

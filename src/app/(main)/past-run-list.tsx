@@ -1,8 +1,7 @@
-import React from "react";
-import { Checkbox } from "@base-ui/react/checkbox";
 import { Check } from "lucide-react";
 import { io } from "next/cache";
 import Link from "next/link";
+import React from "react";
 import { getWorld } from "workflow/runtime";
 import { formatRelativeTime } from "./format-relative-time";
 import { makeThemDanceWorkflow } from "./workflow";
@@ -62,7 +61,7 @@ export async function PastRunList(props: { currentRunId?: string }) {
             </Link>
             <Link
               aria-current={isCurrent}
-              className="text-right underline decoration-dotted underline-offset-2 not-aria-current:opacity-50 aria-current:font-bold"
+              className="text-end underline decoration-dotted underline-offset-2 not-aria-current:opacity-50 aria-current:font-bold"
               href={`/run/${encodeURIComponent(runId)}`}
               prefetch={false}
               scroll={false}

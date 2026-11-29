@@ -11,7 +11,7 @@ export function WorkflowLogs(props: { runId?: string }) {
     <Dialog.Root>
       <Dialog.Trigger
         aria-label="Open workflow logs"
-        className="flex h-100 w-full min-w-0 cursor-pointer items-start overflow-clip border border-muted-foreground/50 p-3 text-left not-data-empty:font-mono not-data-empty:text-sm data-empty:items-center data-empty:justify-center data-empty:text-muted-foreground"
+        className="flex h-100 w-full min-w-0 cursor-pointer items-start overflow-clip border border-muted-foreground/50 p-3 text-start not-data-empty:font-mono not-data-empty:text-sm data-empty:items-center data-empty:justify-center data-empty:text-muted-foreground"
         data-empty={!logs || undefined}
       >
         <span className="min-w-0 overflow-hidden text-ellipsis whitespace-pre">
@@ -21,7 +21,7 @@ export function WorkflowLogs(props: { runId?: string }) {
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/60" />
         <Dialog.Popup className="fixed inset-0 z-50 m-auto flex h-[90dvh] w-[min(90dvw,40rem)] flex-col overflow-hidden rounded-lg border border-muted-foreground/50 bg-background text-foreground shadow-xl">
-          <Dialog.Title className="shrink-0 border-b border-muted-foreground/50 p-3 text-center text-2xl font-semibold">
+          <Dialog.Title className="shrink-0 border-be border-muted-foreground/50 p-3 text-center text-2xl font-semibold">
             Logs
           </Dialog.Title>
           <div
@@ -33,7 +33,7 @@ export function WorkflowLogs(props: { runId?: string }) {
           >
             {content}
           </div>
-          <footer className="flex shrink-0 justify-end border-t border-muted-foreground/50 p-3">
+          <footer className="flex shrink-0 justify-end border-bs border-muted-foreground/50 p-3">
             <Dialog.Close className="cursor-pointer rounded-md border border-muted-foreground/50 px-4 py-2">
               Close
             </Dialog.Close>
