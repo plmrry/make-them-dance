@@ -17,7 +17,7 @@ export function DanceConsent({ disabled, pending, onAgree }: {
         <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 grid max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-1/2 gap-5 overflow-auto rounded-xl border border-border bg-background p-6 text-foreground shadow-xl">
           <AlertDialog.Title className="text-xl font-semibold">Share this image with Gemini?</AlertDialog.Title>
           <AlertDialog.Description className="text-base leading-relaxed">
-            If you agree, we’ll send your image data to Google’s Gemini model to generate dance frames. Your image and the resulting images will be stored in the cloud. Anyone with their storage links can view them. This app doesn’t offer deletion for hosted runs.
+            If you agree, we’ll send your image to Google’s Gemini model to generate dance frames. Your image and the results will be public and can be opened from the workflow history. The site owner can delete your uploaded image at any time. You can’t delete it yourself from this app.
           </AlertDialog.Description>
           <div className="grid grid-cols-2 gap-3">
             <AlertDialog.Close className="min-h-11 cursor-pointer rounded-lg border border-muted-foreground px-3">Never Mind</AlertDialog.Close>

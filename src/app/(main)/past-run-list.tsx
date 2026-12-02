@@ -7,20 +7,19 @@ import { makeThemDanceWorkflow } from "./workflow";
 const { workflowId } = makeThemDanceWorkflow as {
   workflowId: string;
 } & typeof makeThemDanceWorkflow;
-const runLimit = 20;
 
-async function listCompletedRuns() {
+async function listCompletedRuns(now: number) {
   const world = await getWorld();
   const history: { createdAt: Date; runId: string }[] = [];
   let cursor: string | undefined;
+
   do {
     const page = await world.runs.list({
-      pagination: { cursor, limit: runLimit, sortOrder: "desc" },
+      pagination: { cursor, limit: 100, sortOrder: "desc" },
       resolveData: "all",
       status: "completed",
       workflowName: workflowId,
     });
-    const now = Date.now();
     for (const run of page.data) {
       if (
         run.status !== "completed" ||
@@ -29,30 +28,33 @@ async function listCompletedRuns() {
       )
         continue;
       history.push({ createdAt: run.createdAt, runId: run.runId });
-      if (history.length === runLimit) return history;
     }
     cursor = page.hasMore ? (page.cursor ?? undefined) : undefined;
   } while (cursor);
+
   return history;
 }
 
 export async function PastRunList(props: { currentRunId?: string }) {
   await io();
-  const history = await listCompletedRuns().catch((error) => {
-    console.error("Could not list past runs", error);
+  const now = Date.now();
+  const history = await listCompletedRuns(now).catch((error) => {
+    console.error("Could not list successful workflows", error);
     return null;
   });
   if (!history) {
     return (
-      <p className="text-center text-muted-foreground">Past runs unavailable</p>
+      <p className="text-center text-muted-foreground">
+        Workflow history is unavailable.
+      </p>
     );
   }
 
-  const now = Date.now();
-
   if (!history.length) {
     return (
-      <p className="text-center text-muted-foreground">No past runs yet</p>
+      <p className="text-center text-muted-foreground">
+        No successful workflows yet.
+      </p>
     );
   }
 
