@@ -3,12 +3,18 @@
 import React from "react";
 
 export function DeleteWorkflow({
+  showLocalDelete,
   deleteAction,
+  deleteDataAction,
   disabledReason,
 }: {
+  showLocalDelete: boolean;
   deleteAction?: () => Promise<string>;
+  deleteDataAction?: () => Promise<string>;
   disabledReason?: string;
 }) {
+  const [dataMessage, setDataMessage] = React.useState("");
+  const [deletingData, startDataTransition] = React.useTransition();
   const [confirming, setConfirming] = React.useState(false);
   const [error, setError] = React.useState<string>();
   const [pending, startTransition] = React.useTransition();
@@ -41,32 +47,36 @@ export function DeleteWorkflow({
       >
         Admin
       </h2>
-      <button
-        aria-describedby={disabledReason ? "delete-disabled-reason" : undefined}
-        className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
-        data-confirming={confirming || undefined}
-        disabled={pending || !deleteAction}
-        onClick={() => {
-          if (!deleteAction) return;
-          if (!confirming) {
-            setConfirming(true);
-            return;
+      {showLocalDelete && (
+        <button
+          aria-describedby={
+            disabledReason ? "delete-disabled-reason" : undefined
           }
+          className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
+          data-confirming={confirming || undefined}
+          disabled={pending || deletingData || !deleteAction}
+          onClick={() => {
+            if (!deleteAction) return;
+            if (!confirming) {
+              setConfirming(true);
+              return;
+            }
 
-          startTransition(async () => {
-            setError(undefined);
-            setError(await deleteAction());
-          });
-        }}
-        ref={buttonRef}
-        type="button"
-      >
-        {pending
-          ? "Deleting…"
-          : confirming
-            ? "Are you sure?"
-            : "Delete workflow run"}
-      </button>
+            startTransition(async () => {
+              setError(undefined);
+              setError(await deleteAction());
+            });
+          }}
+          ref={buttonRef}
+          type="button"
+        >
+          {pending
+            ? "Deleting…"
+            : confirming
+              ? "Are you sure?"
+              : "Delete workflow run"}
+        </button>
+      )}
       {disabledReason ? (
         <p
           className="text-center text-sm text-muted-foreground"
@@ -83,6 +93,43 @@ export function DeleteWorkflow({
           {error}
         </p>
       ) : null}
+      <div className="grid gap-3">
+        <button
+          type="button"
+          aria-describedby="delete-data-description"
+          className="w-full rounded-xl py-4 outline outline-muted-foreground enabled:cursor-pointer disabled:opacity-30"
+          disabled={!deleteDataAction || pending || deletingData}
+          onClick={() => {
+            if (
+              !deleteDataAction ||
+              !window.confirm(
+                "Permanently delete this run’s generated frames and exports for everyone? The original upload and workflow history will remain.",
+              )
+            )
+              return;
+            startDataTransition(async () => {
+              setDataMessage("");
+              try {
+                setDataMessage(await deleteDataAction());
+              } catch {
+                setDataMessage("Could not confirm deletion. Please try again.");
+              }
+            });
+          }}
+        >
+          {deletingData ? "Deleting data…" : "Delete Data"}
+        </button>
+        <p
+          id="delete-data-description"
+          className="text-center text-sm text-muted-foreground"
+        >
+          Anyone can delete a finished run’s generated frames and exports. The
+          original upload and run history stay intact.
+        </p>
+        <p role="status" className="text-center text-sm empty:hidden">
+          {dataMessage}
+        </p>
+      </div>
     </section>
   );
 }

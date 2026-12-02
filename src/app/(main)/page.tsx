@@ -5,6 +5,7 @@ import { getRun } from "workflow/api";
 import { WorkflowRunNotFoundError } from "workflow/errors";
 import { DanceResults } from "./dance-results";
 import { debug } from "./debug";
+import { deleteRunData } from "./delete-run-data";
 import { DeleteWorkflow } from "./delete-workflow";
 import { ImageUploadResults } from "./image-upload";
 import { PastRunList } from "./past-run-list";
@@ -80,6 +81,10 @@ export async function Main(props: { runId?: string }) {
         <DanceResults runId={props.runId} />
       </ImageUploadResults>
       <DeleteWorkflow
+        showLocalDelete={canDeleteLocalRuns()}
+        deleteDataAction={
+          props.runId ? deleteRunData.bind(null, props.runId) : undefined
+        }
         deleteAction={
           props.runId && canDeleteLocalRuns()
             ? deleteWorkflowAction.bind(null, props.runId)
@@ -88,9 +93,7 @@ export async function Main(props: { runId?: string }) {
         disabledReason={
           !props.runId
             ? "Open a run from Successful Workflows to manage it."
-            : !canDeleteLocalRuns()
-              ? "Only local development runs can be deleted."
-              : undefined
+            : undefined
         }
         key={props.runId ?? "home"}
       />
