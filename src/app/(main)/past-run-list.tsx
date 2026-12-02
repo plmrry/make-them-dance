@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { io } from "next/cache";
 import Link from "next/link";
 import React from "react";
@@ -9,39 +8,44 @@ import { makeThemDanceWorkflow } from "./workflow";
 const { workflowId } = makeThemDanceWorkflow as {
   workflowId: string;
 } & typeof makeThemDanceWorkflow;
-const runLimit = 20;
-
-async function listCompletedRuns() {
+async function listCompletedRuns(now: number) {
   const world = await getWorld();
-  const { data } = await world.runs.list({
-    pagination: { limit: runLimit + 1, sortOrder: "desc" },
-    resolveData: "none",
-    status: "completed",
-    workflowName: workflowId,
-  });
-  return data;
+  const runs: { createdAt: Date; runId: string }[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const page = await world.runs.list({
+      pagination: { cursor, limit: 100, sortOrder: "desc" },
+      resolveData: "none",
+      status: "completed",
+      workflowName: workflowId,
+    });
+    for (const run of page.data) {
+      if (run.expiredAt && run.expiredAt.getTime() <= now) continue;
+      runs.push({ createdAt: run.createdAt, runId: run.runId });
+    }
+    cursor = page.hasMore ? (page.cursor ?? undefined) : undefined;
+  } while (cursor);
+
+  return runs;
 }
 
 export async function PastRunList(props: { currentRunId?: string }) {
   await io();
-  const runs = await listCompletedRuns().catch((error) => {
-    console.error("Could not list past runs", error);
+  const now = Date.now();
+  const history = await listCompletedRuns(now).catch((error) => {
+    console.error("Could not list successful workflows", error);
     return null;
   });
-  if (!runs) {
+  if (!history) {
     return (
-      <p className="text-center text-muted-foreground">Past runs unavailable</p>
+      <p className="text-center text-muted-foreground">Workflow history is unavailable.</p>
     );
   }
 
-  const now = Date.now();
-  const history = runs
-    .filter((run) => !run.expiredAt || run.expiredAt.getTime() > now)
-    .slice(0, runLimit);
-
   if (!history.length) {
     return (
-      <p className="text-center text-muted-foreground">No past runs yet</p>
+      <p className="text-center text-muted-foreground">No successful workflows yet.</p>
     );
   }
 
