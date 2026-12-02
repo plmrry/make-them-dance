@@ -1,16 +1,31 @@
 import { io } from "next/cache";
 import Link from "next/link";
+import { getRun } from "workflow/api";
+import { hydrateData, observabilityRevivers } from "workflow/observability";
 import { getWorld } from "workflow/runtime";
 import { formatRelativeTime } from "./format-relative-time";
+import { PastRunPreview } from "./past-run-preview";
 import { makeThemDanceWorkflow } from "./workflow";
 
 const { workflowId } = makeThemDanceWorkflow as {
   workflowId: string;
 } & typeof makeThemDanceWorkflow;
 
+async function getGifUrl(runId: string, output: unknown) {
+  let result = hydrateData(output, observabilityRevivers);
+  if (result instanceof Uint8Array) result = await getRun(runId).returnValue;
+  if (
+    typeof result === "object" &&
+    result !== null &&
+    "gif" in result &&
+    typeof result.gif === "string"
+  )
+    return result.gif;
+}
+
 async function listCompletedRuns(now: number) {
   const world = await getWorld();
-  const history: { createdAt: Date; runId: string }[] = [];
+  const history: { createdAt: Date; gifUrl?: string; runId: string }[] = [];
   let cursor: string | undefined;
 
   do {
@@ -20,15 +35,21 @@ async function listCompletedRuns(now: number) {
       status: "completed",
       workflowName: workflowId,
     });
-    for (const run of page.data) {
-      if (
-        run.status !== "completed" ||
-        run.output == null ||
-        (run.expiredAt && run.expiredAt.getTime() <= now)
-      )
-        continue;
-      history.push({ createdAt: run.createdAt, runId: run.runId });
-    }
+    const completed = page.data.filter(
+      (run) =>
+        run.status === "completed" &&
+        run.output != null &&
+        (!run.expiredAt || run.expiredAt.getTime() > now),
+    );
+    history.push(
+      ...(await Promise.all(
+        completed.map(async ({ createdAt, output, runId }) => ({
+          createdAt,
+          gifUrl: await getGifUrl(runId, output).catch(() => undefined),
+          runId,
+        })),
+      )),
+    );
     cursor = page.hasMore ? (page.cursor ?? undefined) : undefined;
   } while (cursor);
 
@@ -60,16 +81,17 @@ export async function PastRunList(props: { currentRunId?: string }) {
 
   return (
     <div className="grid w-full gap-1">
-      {history.map(({ createdAt, runId }) => {
+      {history.map(({ createdAt, gifUrl, runId }) => {
         const isCurrent = runId === props.currentRunId;
         return (
           <Link
             aria-current={isCurrent ? "page" : undefined}
-            className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 underline decoration-dotted underline-offset-2 aria-current:font-bold"
+            className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 underline decoration-dotted underline-offset-2 aria-current:font-bold"
             href={`/run/${encodeURIComponent(runId)}`}
             key={runId}
             prefetch={false}
           >
+            <PastRunPreview key={gifUrl} url={gifUrl} />
             <span className="truncate">{runId}</span>
             <time className="text-end" dateTime={createdAt.toISOString()}>
               {formatRelativeTime(createdAt.getTime(), now)}
