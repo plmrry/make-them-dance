@@ -1,18 +1,29 @@
 import { defineConfig } from "oxfmt";
 
 export default defineConfig({
+  overrides: [
+    {
+      excludes: ["**/*.json", "**/*.jsonc"],
+      files: [
+        "**/*.cjs",
+        "**/*.cts",
+        "**/*.js",
+        "**/*.jsx",
+        "**/*.mjs",
+        "**/*.mts",
+        "**/*.ts",
+        "**/*.tsx",
+      ],
+      options: {
+        trailingComma: "all",
+      },
+    },
+  ],
   printWidth: 80,
   sortImports: {
-    customGroups: [
-      {
-        elementNamePattern: ["react", "react/**", "react-dom", "react-dom/**"],
-        groupName: "react",
-      },
-    ],
     groups: [
       "type-builtin",
       "value-builtin",
-      "react",
       "type-external",
       "value-external",
       ["type-internal", "type-subpath"],
@@ -32,5 +43,5 @@ export default defineConfig({
     stylesheet: "./src/app/globals.css",
   },
   tabWidth: 2,
-  trailingComma: "all",
+  trailingComma: "none",
 });

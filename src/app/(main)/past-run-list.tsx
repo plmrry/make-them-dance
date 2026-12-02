@@ -62,14 +62,14 @@ export async function PastRunList(props: { currentRunId?: string }) {
         const isCurrent = runId === props.currentRunId;
         return (
           <Link
-            key={runId}
             aria-current={isCurrent ? "page" : undefined}
             className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 underline decoration-dotted underline-offset-2 aria-current:font-bold"
             href={`/run/${encodeURIComponent(runId)}`}
+            key={runId}
             prefetch={false}
           >
             <span className="truncate">{runId}</span>
-            <time dateTime={createdAt.toISOString()}>
+            <time className="text-end" dateTime={createdAt.toISOString()}>
               {formatRelativeTime(createdAt.getTime(), now)}
             </time>
           </Link>

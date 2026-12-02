@@ -49,11 +49,11 @@ export function DeleteWorkflow({
       </h2>
       {showLocalDelete && (
         <button
-          className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
-          data-confirming={confirming || undefined}
           aria-describedby={
             disabledReason ? "delete-disabled-reason" : undefined
           }
+          className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 enabled:cursor-pointer disabled:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
+          data-confirming={confirming || undefined}
           disabled={pending || deletingData || !deleteAction}
           onClick={() => {
             if (!deleteAction) return;
@@ -79,8 +79,8 @@ export function DeleteWorkflow({
       )}
       {disabledReason ? (
         <p
-          id="delete-disabled-reason"
           className="text-center text-sm text-muted-foreground"
+          id="delete-disabled-reason"
         >
           {disabledReason}
         </p>
