@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
 import { startWorkflowAction } from "./actions";
+import { DanceConsent } from "./dance-consent";
 import { uploadImage } from "./upload-image";
 import { useOriginalImageUrl } from "./use-original-image-url";
 
@@ -81,10 +82,9 @@ export function ImageUpload() {
           type="file"
         />
       </label>
-      <button
-        className="w-full rounded-xl py-4 outline outline-muted-foreground enabled:cursor-pointer disabled:opacity-30"
-        disabled={!selectedFile?.size || isPending}
-        onClick={() => {
+      <DanceConsent
+        disabled={hasParams || !selectedFile?.size || isPending}
+        onAgree={() => {
           if (hasParams || !selectedFile?.size || isPending) return;
 
           startTransition(async () => {
@@ -93,10 +93,8 @@ export function ImageUpload() {
             router.replace(`/run/${encodeURIComponent(runId)}`);
           });
         }}
-        type="button"
-      >
-        {isPending ? "Starting…" : "Make them dance"}
-      </button>
+        pending={isPending}
+      />
       <Link
         className="block w-full rounded-xl py-4 text-center outline outline-muted-foreground not-inert:cursor-pointer inert:not-data-empty:opacity-30 inert:data-empty:opacity-50"
         data-empty={(!hasRouteParams && !selectedFile?.size) || undefined}
