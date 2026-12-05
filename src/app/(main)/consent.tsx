@@ -8,6 +8,8 @@ const consentText = `If you agree, we'll send your image to Google's Gemini mode
 export async function Consent(props: { runId?: string }) {
   const runId = props.runId;
 
+  // DO IT HERE
+
   return (
     <>
       <pre>{runId}</pre>
