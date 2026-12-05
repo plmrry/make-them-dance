@@ -3,45 +3,36 @@
 import type { PutBlobResult } from "@vercel/blob";
 import { redirect } from "next/navigation";
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
-import { getWorld } from "workflow/runtime";
+import { getContinueHookToken } from "./continue-hook";
 import { makeThemDanceWorkflow } from "./workflow";
 
 export async function startWorkflowAction(putBlobResult: PutBlobResult) {
   const imageUrl = putBlobResult.url;
-  const run = await start(makeThemDanceWorkflow, [imageUrl], {
+  const imageEtag = JSON.parse(putBlobResult.etag);
+  const run = await start(makeThemDanceWorkflow, [imageUrl, imageEtag], {
     attributes: {
+      imageEtag,
       imageUrl,
     },
     hook: {
       metadata: {
+        imageEtag,
         imageUrl,
       },
-      token: `dance-image-${imageUrl}`,
+      token: getContinueHookToken({ etag: imageEtag }),
     },
   });
   const runId = run.runId;
-  redirect(`/run/${runId}`);
+  redirect(`/image/${imageEtag}/run/${runId}`);
 }
 export type startWorkflowAction = typeof startWorkflowAction;
 
-export async function continueWorkflowAction(runId?: string) {
+export async function continueWorkflowAction(etag?: string, runId?: string) {
   if (!runId) return;
-
-  const world = await getWorld();
-  const run = await world.runs.get(runId, { resolveData: "none" });
-
-  const status = run.status;
-
-  const isPending = status === "pending";
-  const isRunning = status === "running";
-
-  if (!isPending && !isRunning) return;
-
-  const imageUrl = run.attributes?.imageUrl;
-  if (!imageUrl) return;
+  if (!etag) return;
 
   try {
-    const hook = await getHookByToken(`dance-image-${imageUrl}`);
+    const hook = await getHookByToken(getContinueHookToken({ etag }));
     if (!hook) return;
     await resumeHook(hook, { continue: true });
   } catch {}

@@ -1,25 +1,29 @@
 "use client";
 
 import Image from "next/image";
-import { useParams } from "next/navigation";
 import React from "react";
 import { startWorkflowAction } from "./actions";
 import BlankImage from "./blank-image.png";
 import { uploadImage } from "./upload-image";
 import { useOriginalImageUrl } from "./use-original-image-url";
 
-export function ImageUpload() {
+export function ImageUpload({
+  params: paramsPromise,
+}: {
+  params?: Promise<{ etag?: string; runId?: string }>;
+}) {
   const [selectedFile, setSelectedFile] = React.useState<File>();
 
-  const params = useParams<{ runId?: string }>();
+  const params = paramsPromise ? React.use(paramsPromise) : {};
 
-  const runId = params.runId;
+  const etag = params?.etag;
+  const runId = params?.runId;
 
   const [isPending, startTransition] = React.useTransition();
 
-  const originalImageUrl = useOriginalImageUrl(params.runId) as string;
+  const originalImageUrl = useOriginalImageUrl(runId) as string;
 
-  const imageSrc = params.runId
+  const imageSrc = runId
     ? originalImageUrl
     : selectedFile
       ? URL.createObjectURL(selectedFile)

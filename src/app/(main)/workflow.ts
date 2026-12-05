@@ -9,7 +9,7 @@ import {
   getWritable,
 } from "workflow";
 import { getRun } from "workflow/api";
-import continueHook from "./continue-hook";
+import { continueHook, getContinueHookToken } from "./continue-hook";
 import { planDance } from "./dance-moves";
 import debug from "./debug";
 
@@ -53,7 +53,10 @@ const outputLabels: Record<OutputFormat, string> = {
   webm: "WebM",
 };
 
-export async function makeThemDanceWorkflow(imageUrl: string) {
+export async function makeThemDanceWorkflow(
+  imageUrl: string,
+  imageEtag: string,
+) {
   "use workflow";
   try {
     await logStep(
@@ -65,7 +68,7 @@ export async function makeThemDanceWorkflow(imageUrl: string) {
       await logStep("Workflow", `Creating hook.`);
 
       using hook = continueHook.create({
-        token: `dance-image-${imageUrl}`,
+        token: getContinueHookToken({ etag: imageEtag }),
       });
 
       await logStep("Workflow", `Waiting for hook.`);
