@@ -10,6 +10,7 @@ import { WorkflowRunNotFoundError } from "workflow/errors";
 import { hasAdminSession } from "./admin-session";
 import { getContinueHookToken } from "./continue-hook";
 import { debug } from "./debug";
+import { getRunAttributes } from "./get-run-attributes";
 import { makeThemDanceWorkflow } from "./workflow";
 
 export async function startWorkflowAction(putBlobResult: PutBlobResult) {
@@ -29,24 +30,21 @@ export async function startWorkflowAction(putBlobResult: PutBlobResult) {
     },
   });
   const runId = run.runId;
-  redirect(`/image/${imageId}/run/${runId}/consent`);
+  redirect(`/run/${runId}/consent`);
 }
 export type startWorkflowAction = typeof startWorkflowAction;
 
-export async function continueWorkflowAction({
-  imageId,
-  runId,
-}: {
-  imageId?: string;
-  runId?: string;
-}) {
-  if (!imageId) return;
+export async function continueWorkflowAction(runId?: string) {
+  const attributes = await getRunAttributes({ runId });
 
-  try {
-    const hook = await getHookByToken(getContinueHookToken({ imageId }));
-    await resumeHook(hook, { continue: true });
-  } catch {}
-  redirect(`/image/${imageId}/run/${runId}`);
+  const imageId = attributes?.imageId;
+
+  if (!imageId) throw new Error("Image ID not found.");
+
+  const hook = await getHookByToken(getContinueHookToken({ imageId }));
+  await resumeHook(hook, { continue: true });
+
+  redirect(`/run/${runId}`);
 }
 
 export async function cancelWorkflowAction(runId?: string) {

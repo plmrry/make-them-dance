@@ -30,7 +30,7 @@ async function listCompletedRuns(now: number) {
 
   do {
     const page = await world.runs.list({
-      pagination: { cursor, limit: 100, sortOrder: "desc" },
+      pagination: { cursor, limit: 1000, sortOrder: "desc" },
       resolveData: "all",
       status: "completed",
       workflowName: workflowId,

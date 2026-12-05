@@ -8,7 +8,6 @@ import {
   getWorkflowMetadata,
   getWritable,
 } from "workflow";
-import { getRun } from "workflow/api";
 import { continueHook, getContinueHookToken } from "./continue-hook";
 import { planDance } from "./dance-moves";
 import debug from "./debug";
@@ -76,16 +75,9 @@ export async function makeThemDanceWorkflow({
 
       await logStep("Workflow", `Waiting for hook.`);
 
-      const result = await hook;
+      await hook;
 
-      await logStep("Workflow", `Hook message: ${JSON.stringify(result)}`);
-
-      if (!result.continue) {
-        await logStep("Workflow", "Cancelled.");
-        await closeLogStep();
-        await cancelRunStep();
-        return;
-      }
+      await logStep("Workflow", `Hook resolved.`);
     }
     const frameRecords = planDance().map((move, index) => ({
       id: index + 1,
@@ -606,13 +598,6 @@ async function withStepErrorLogging<T>(
   } catch (error) {
     throw await logStepFailure(category, operation, error);
   }
-}
-
-async function cancelRunStep() {
-  "use step";
-  await getRun(getWorkflowMetadata().workflowRunId).cancel({
-    cancelReason: "Image consent declined.",
-  });
 }
 
 async function closeLogStep() {
