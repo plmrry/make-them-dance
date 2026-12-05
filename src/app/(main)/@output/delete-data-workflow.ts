@@ -59,6 +59,7 @@ async function deleteSandboxImages(runId: string) {
     name: danceSandbox.name,
     persistent: true,
     region: drive.region,
+    resources: danceSandbox.resources,
     resume: true,
   });
   await sandbox.fs.rm(getRunImageDirectory(runId), {

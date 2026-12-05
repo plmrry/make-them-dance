@@ -19,6 +19,7 @@ export const danceSandbox = {
   image: "vercel/sandbox/node:26",
   mountPath: "/data",
   name: "make-them-dance-sandbox",
+  resources: { vcpus: 8 },
 } as const;
 
 export function getRunImageDirectory(runId: string) {
@@ -436,6 +437,7 @@ async function prepareSandboxStep() {
       onResume: ensureFfmpeg,
       persistent: true,
       region: drive.region,
+      resources: danceSandbox.resources,
       resume: true,
     });
     if (!ffmpegReady) await ensureFfmpeg(sandbox);

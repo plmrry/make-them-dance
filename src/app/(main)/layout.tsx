@@ -1,5 +1,9 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { Markdown } from "@comark/react";
 import Link from "next/link";
 import React from "react";
+import { PolicyDialog } from "./policy-dialog";
 
 export default function DanceLayout(props: LayoutProps<"/">) {
   return (
@@ -25,7 +29,33 @@ export default function DanceLayout(props: LayoutProps<"/">) {
         >
           Paul Murray
         </a>
+        <nav
+          aria-label="Site policies"
+          className="mbs-2 flex flex-wrap justify-center gap-x-4 gap-y-1"
+        >
+          <PolicyLink filename="privacy-policy.md" title="Privacy Policy" />
+          <PolicyLink filename="terms-of-use.md" title="Terms of Use" />
+        </nav>
+        <small className="mbs-2 block">© Paul Murray 2026</small>
       </footer>
     </>
+  );
+}
+export type DanceLayout = typeof DanceLayout;
+
+async function PolicyLink(props: {
+  filename: "privacy-policy.md" | "terms-of-use.md";
+  title: string;
+}) {
+  "use cache";
+
+  const markdown = await fs.readFile(
+    path.join(process.cwd(), "public", props.filename),
+    "utf8",
+  );
+  return (
+    <PolicyDialog href={`/${props.filename}`} title={props.title}>
+      <Markdown>{markdown}</Markdown>
+    </PolicyDialog>
   );
 }
