@@ -3,8 +3,8 @@
 import * as d3 from "d3";
 import Image from "next/image";
 import React from "react";
-import type { WorkflowFrame } from "./workflow";
-import { useConsumeLogs } from "./use-consume-logs";
+import type { WorkflowFrame } from "../workflow";
+import { useConsumeLogs } from "../use-consume-logs";
 
 const frameCount = 16;
 const frameIndices = d3.range(frameCount);

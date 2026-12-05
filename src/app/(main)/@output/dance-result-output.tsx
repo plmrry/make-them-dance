@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import type { WorkflowOutput } from "./workflow";
-import { useConsumeLogs } from "./use-consume-logs";
+import type { WorkflowOutput } from "../workflow";
+import { useConsumeLogs } from "../use-consume-logs";
 
 const outputFormats = [
   { extension: "gif", label: "GIF" },

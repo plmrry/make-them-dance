@@ -12,6 +12,7 @@ export default function DanceLayout(props: LayoutProps<"/">) {
       </Link>
       <React.Suspense name="Upload">{props.upload}</React.Suspense>
       <React.Suspense name="WorkflowLogs">{props.logs}</React.Suspense>
+      <React.Suspense name="Output">{props.output}</React.Suspense>
       {props.children}
       <React.Suspense name="Admin">{props.admin}</React.Suspense>
     </main>
