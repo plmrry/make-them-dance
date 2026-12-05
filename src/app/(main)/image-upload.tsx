@@ -1,24 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import React from "react";
-import { startWorkflowAction } from "./actions";
+import { cancelWorkflowAction, startWorkflowAction } from "./actions";
 import BlankImage from "./blank-image.png";
 import { DanceConsent } from "./dance-consent";
 import { uploadImage } from "./upload-image";
 import { useOriginalImageUrl } from "./use-original-image-url";
 
 export function ImageUpload() {
-  const router = useRouter();
-
   const [selectedFile, setSelectedFile] = React.useState<File>();
-
-  const [consentOpen, setConsentOpen] = React.useState(false);
 
   const params = useParams<{ runId?: string }>();
 
-  const [runId, setRunId] = React.useState(params.runId);
+  const runId = params.runId;
 
   const [isPending, startTransition] = React.useTransition();
 
@@ -43,17 +39,17 @@ export function ImageUpload() {
       <input
         accept="image/*"
         className="text-transparent [grid-area:upload]"
-        disabled={Boolean(runId)}
+        disabled={Boolean(runId) || isPending}
         name="image"
         onChange={(event) => {
-          const file = event.currentTarget?.files?.[0];
+          const currentTarget = event.currentTarget;
+          const file = currentTarget?.files?.[0];
           if (!file) return;
           startTransition(async () => {
             const { url } = await uploadImage(file);
-            const runId = await startWorkflowAction(url);
-            setRunId(runId);
             setSelectedFile(file);
-            setConsentOpen(true);
+            currentTarget.value = "";
+            await startWorkflowAction(url);
           });
         }}
         required
@@ -61,23 +57,18 @@ export function ImageUpload() {
       />
       <DanceConsent
         onOpenChange={(open, details) => {
+          if (open) return;
           const target = details.event.target as HTMLButtonElement;
-          const didAgree = "agree" in (target?.dataset ?? {});
-          if (!didAgree) {
-            startTransition(() => {
-              setConsentOpen(open);
-              setSelectedFile(undefined);
-            });
-          } else {
-            startTransition(() => {
-              setConsentOpen(open);
-              router.push(`/run/${runId}`, {
-                scroll: false,
-              });
-            });
-          }
+          const didAgree = target?.dataset?.agree ? true : false;
+
+          startTransition(async () => {
+            if (!didAgree) {
+              await cancelWorkflowAction(runId);
+            } else {
+            }
+          });
         }}
-        open={consentOpen && Boolean(runId) && !isPending}
+        open={Boolean(runId)}
       />
     </>
   );

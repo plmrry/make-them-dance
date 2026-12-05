@@ -20,7 +20,9 @@ export default function DanceLayout(props: LayoutProps<"/">) {
           <ImageUpload />
         </React.Suspense>
       </label>
-      <StartOverButton />
+      <React.Suspense name="StartOverButton">
+        <StartOverButton />
+      </React.Suspense>
       {props.children}
     </main>
   );
