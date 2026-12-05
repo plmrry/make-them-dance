@@ -1,27 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import React from "react";
-import { ImageUpload, ImageUploadContext } from "./image-upload";
-
-function ImageUploadLayout(props: { children: React.ReactNode }) {
-  const isHome = usePathname() === "/";
-  const [selectedFile, setSelectedFile] = React.useState<File>();
-
-  if (!isHome && selectedFile) {
-    setSelectedFile(undefined);
-  }
-
-  return (
-    <ImageUploadContext value={{ selectedFile, setSelectedFile }}>
-      <React.Suspense fallback={null}>
-        <ImageUpload key={isHome ? "home" : "run"} />
-      </React.Suspense>
-      {props.children}
-    </ImageUploadContext>
-  );
-}
 
 export default function DanceLayout(props: LayoutProps<"/">) {
   return (
@@ -32,9 +9,7 @@ export default function DanceLayout(props: LayoutProps<"/">) {
       >
         Make Them Dance
       </Link>
-      <React.Suspense fallback={null}>
-        <ImageUploadLayout>{props.children}</ImageUploadLayout>
-      </React.Suspense>
+      {props.children}
     </main>
   );
 }

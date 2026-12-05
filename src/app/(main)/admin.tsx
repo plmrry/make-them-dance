@@ -103,6 +103,7 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
               Loading workflow history…
             </p>
           }
+          name="Successful Workflows"
         >
           <PastRunList currentRunId={props.runId} />
         </React.Suspense>

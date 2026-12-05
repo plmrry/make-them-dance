@@ -14,6 +14,15 @@ export const ImageUploadContext = React.createContext<{
   setSelectedFile: (file: File | undefined) => void;
 } | null>(null);
 
+export function ImageUploadProvider(props: { children: React.ReactNode }) {
+  const [selectedFile, setSelectedFile] = React.useState<File>();
+  return (
+    <ImageUploadContext value={{ selectedFile, setSelectedFile }}>
+      {props.children}
+    </ImageUploadContext>
+  );
+}
+
 function useImageUpload() {
   const upload = React.use(ImageUploadContext);
   if (!upload) throw new Error("ImageUploadLayout is missing.");
