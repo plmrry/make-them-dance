@@ -66,15 +66,11 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
   if (!(await hasAdminSession()))
     return <AdminLogin unlockAction={unlockAdmin} />;
 
-  const showLocalDelete = canDeleteLocalRuns();
-
   return (
     <>
       <DeleteWorkflow
         deleteAction={
-          props.runId && showLocalDelete
-            ? deleteWorkflowAction.bind(null, props.runId)
-            : undefined
+          props.runId ? deleteWorkflowAction.bind(null, props.runId) : undefined
         }
         deleteDataAction={
           props.runId ? deleteRunData.bind(null, props.runId) : undefined
@@ -85,7 +81,6 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
             : undefined
         }
         key={props.runId ?? "home"}
-        showLocalDelete={showLocalDelete}
       />
       <section
         aria-labelledby="past-runs-heading"

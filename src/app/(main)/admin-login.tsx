@@ -14,12 +14,16 @@ export function AdminLogin(props: { unlockAction: unlockAdmin }) {
 
   return (
     <Form action={action} className="grid w-full max-w-sm gap-4">
+      <Field.Root className="sr-only" name="username">
+        <Field.Label className="sr-only">Admin Username</Field.Label>
+        <Field.Control className="sr-only" type="text" />
+      </Field.Root>
       <Field.Root
         className="grid gap-2"
         invalid={Boolean(message)}
         name="password"
       >
-        <Field.Label>Admin password</Field.Label>
+        <Field.Label>Password</Field.Label>
         <Field.Control
           autoComplete="current-password"
           className="rounded-xl border border-muted-foreground bg-background px-4 py-2"

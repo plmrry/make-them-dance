@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ImageUpload } from "./image-upload";
+import { StartOverButton } from "./start-over-button";
 
 export default function DanceLayout(props: LayoutProps<"/">) {
   return (
@@ -9,6 +11,10 @@ export default function DanceLayout(props: LayoutProps<"/">) {
       >
         Make Them Dance
       </Link>
+      <label className="relative grid aspect-square w-full cursor-pointer place-items-center rounded-xl p-3 shadow-huge outline outline-muted-foreground/50 [grid-template-areas:'upload']">
+        <ImageUpload />
+      </label>
+      <StartOverButton />
       {props.children}
     </main>
   );

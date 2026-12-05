@@ -1,24 +1,16 @@
 "use client";
 
+import type React from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 
-export function DanceConsent({
-  disabled,
-  onAgree,
-  pending,
-}: {
-  disabled: boolean;
-  onAgree: () => void;
-  pending: boolean;
+const consentText = `If you agree, we'll send your image to Google's Gemini model to generate dance frames. Your image data can be deleted after the image generation workflow is complete.`;
+
+export function DanceConsent(props: {
+  onOpenChange: React.ComponentProps<typeof AlertDialog.Root>["onOpenChange"];
+  open: boolean;
 }) {
   return (
-    <AlertDialog.Root>
-      <AlertDialog.Trigger
-        className="w-full rounded-xl py-4 outline outline-muted-foreground enabled:cursor-pointer disabled:opacity-30"
-        disabled={disabled}
-      >
-        {pending ? "Starting…" : "Make them dance"}
-      </AlertDialog.Trigger>
+    <AlertDialog.Root onOpenChange={props.onOpenChange} open={props.open}>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 z-40 bg-black/75" />
         <AlertDialog.Popup className="fixed inset-s-1/2 inset-bs-1/2 z-50 grid max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-1/2 gap-5 overflow-auto rounded-xl border border-border bg-background p-6 text-foreground shadow-xl">
@@ -26,11 +18,7 @@ export function DanceConsent({
             Share this image with Gemini?
           </AlertDialog.Title>
           <AlertDialog.Description className="text-base leading-relaxed">
-            If you agree, we’ll send your image to Google’s Gemini model to
-            generate dance frames. Your image and the results will be public and
-            can be opened from the workflow history. The site owner can delete
-            your uploaded image at any time. You can’t delete it yourself from
-            this app.
+            {consentText}
           </AlertDialog.Description>
           <div className="grid grid-cols-2 gap-3">
             <AlertDialog.Close className="min-h-11 cursor-pointer rounded-lg border border-muted-foreground px-3">
@@ -38,7 +26,7 @@ export function DanceConsent({
             </AlertDialog.Close>
             <AlertDialog.Close
               className="min-h-11 cursor-pointer rounded-lg bg-primary px-3 font-semibold text-primary-foreground"
-              onClick={onAgree}
+              data-agree
             >
               I Agree
             </AlertDialog.Close>
@@ -48,3 +36,4 @@ export function DanceConsent({
     </AlertDialog.Root>
   );
 }
+export type DanceConsent = typeof DanceConsent;
