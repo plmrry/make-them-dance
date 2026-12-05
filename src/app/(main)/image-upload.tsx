@@ -47,6 +47,7 @@ export function ImageUpload() {
           if (!file) return;
           startTransition(async () => {
             const { url } = await uploadImage(file);
+            console.debug("Uploaded image:", url);
             setSelectedFile(file);
             currentTarget.value = "";
             await startWorkflowAction(url);

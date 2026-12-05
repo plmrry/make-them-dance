@@ -13,7 +13,8 @@ export async function POST(request: NextRequest) {
         urlOptions: {
           addRandomSuffix: true,
           allowedContentTypes: ["image/*"],
-          allowOverwrite: false,
+          allowOverwrite: true,
+          cacheControlMaxAge: 1,
         },
       }),
       request,

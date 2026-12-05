@@ -26,7 +26,9 @@ export type cancelWorkflowAction = typeof cancelWorkflowAction;
 
 export async function startWorkflowAction(imageUrl: string) {
   const run = await start(makeThemDanceWorkflow, [imageUrl], {
-    attributes: {},
+    attributes: {
+      imageUrl,
+    },
   });
   const runId = run.runId;
   redirect(`/run/${runId}`);
