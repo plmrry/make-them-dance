@@ -3,12 +3,13 @@ import { BlobNotFoundError, get, head, put } from "@vercel/blob";
 import { Drive, Sandbox } from "@vercel/sandbox";
 import { format } from "d3";
 import {
-  createHook,
   FatalError,
   getStepMetadata,
   getWorkflowMetadata,
   getWritable,
 } from "workflow";
+import { getRun } from "workflow/api";
+import continueHook from "./continue-hook";
 import { planDance } from "./dance-moves";
 import debug from "./debug";
 
@@ -54,28 +55,33 @@ const outputLabels: Record<OutputFormat, string> = {
 
 export async function makeThemDanceWorkflow(imageUrl: string) {
   "use workflow";
-  await logStep(
-    "Workflow",
-    "Started.",
-    getWorkflowMetadata().workflowStartedAt,
-  );
-  {
-    await logStep("Workflow", `Creating hook.`);
-
-    using hook = createHook({
-      token: `dance-image-${imageUrl}`,
-    });
-
-    await logStep("Workflow", `Waiting for hook.`);
-
-    for await (const message of hook) {
-      console.log(`Hook message:`, message);
-      break;
-    }
-  }
-  await writeOriginalImageStep(imageUrl);
-  let result: DanceResult;
   try {
+    await logStep(
+      "Workflow",
+      "Started.",
+      getWorkflowMetadata().workflowStartedAt,
+    );
+    {
+      await logStep("Workflow", `Creating hook.`);
+
+      using hook = continueHook.create({
+        token: `dance-image-${imageUrl}`,
+      });
+
+      await logStep("Workflow", `Waiting for hook.`);
+
+      const result = await hook;
+
+      await logStep("Workflow", `Hook message: ${JSON.stringify(result)}`);
+
+      if (!result.continue) {
+        await logStep("Workflow", "Cancelled.");
+        await closeLogStep();
+        await cancelRunStep();
+        return;
+      }
+    }
+    await writeOriginalImageStep(imageUrl);
     const frameRecords = planDance().map((move, index) => ({
       id: index + 1,
       move,
@@ -113,13 +119,13 @@ export async function makeThemDanceWorkflow(imageUrl: string) {
         ? `Completed with ${failureCount} failed ${failureCount === 1 ? "record" : "records"}.`
         : "Complete.",
     );
-    result = { ...outputUrls, frames, outputs };
+    return { ...outputUrls, frames, outputs };
   } catch (error) {
     await closeLogStep().catch(() => {});
     throw error;
+  } finally {
+    await closeLogStep();
   }
-  await closeLogStep();
-  return result;
 }
 
 async function settleRecords<Record extends { id: number | string }>(
@@ -609,6 +615,13 @@ async function withStepErrorLogging<T>(
   } catch (error) {
     throw await logStepFailure(category, operation, error);
   }
+}
+
+async function cancelRunStep() {
+  "use step";
+  await getRun(getWorkflowMetadata().workflowRunId).cancel({
+    cancelReason: "Image consent declined.",
+  });
 }
 
 async function closeLogStep() {

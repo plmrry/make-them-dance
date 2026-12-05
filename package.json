@@ -10,9 +10,9 @@
     ".oxfmt": "oxfmt --write",
     ".oxlint": "oxlint --fix --fix-dangerously",
     "build": "next build",
-    "dev": "vercel env run -- next dev",
+    "dev": "portless proxy start --https && portless make-them-dance --app-port 4326 vercel env run -- next dev",
     "format": "pnpm .oxfmt && pnpm .oxlint",
-    "start": "next start",
+    "start": "portless proxy start --https && portless make-them-dance --app-port 4326 next start",
     "typecheck": "next typegen && tsc --noEmit --incremental false"
   },
   "dependencies": {
@@ -47,9 +47,9 @@
     "mediabunny": "latest",
     "next": "canary",
     "next-themes": "latest",
-    "react": "19",
+    "react": "^19.3.1",
     "react-day-picker": "latest",
-    "react-dom": "19",
+    "react-dom": "^19.3.1",
     "react-hook-form": "latest",
     "react-resizable-panels": "latest",
     "recharts": "latest",
@@ -61,9 +61,9 @@
   "devDependencies": {
     "@tailwindcss/postcss": "latest",
     "@types/d3": "latest",
-    "@types/node": "26",
-    "@types/react": "19",
-    "@types/react-dom": "19",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "eslint-plugin-perfectionist": "latest",
     "oxfmt": "latest",
     "oxlint": "latest",
@@ -93,7 +93,7 @@
     },
     "runtime": {
       "name": "node",
-      "version": "26.x",
+      "version": "26.14.0",
       "onFail": "warn"
     }
   },

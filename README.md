@@ -17,7 +17,8 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [https://make-them-dance.localhost](https://make-them-dance.localhost) in
+your browser. Portless routes HTTPS requests to Next.js on port `4326`.
 
 You can start editing the page by modifying `src/app/page.tsx`. The page auto-updates as you edit the file.
 

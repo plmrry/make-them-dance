@@ -1,9 +1,7 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { connection } from "next/server";
 import React from "react";
-import { resumeHook } from "workflow/api";
-import { getWorld } from "workflow/runtime";
-import { cancelWorkflowAction } from "./actions";
+import { cancelWorkflowAction, continueWorkflowAction } from "./actions";
 
 const consentText = `If you agree, we'll send your image to Google's Gemini model to generate dance frames. Your image data can be deleted after the image generation workflow is complete.`;
 
@@ -12,24 +10,26 @@ export async function Consent(props: { runId?: string }) {
 
   const runId = props.runId;
 
-  const run = runId
-    ? await (await getWorld()).runs.get(runId, { resolveData: "none" })
-    : undefined;
-
-  const imageUrl = run?.attributes?.imageUrl;
-
   return (
     <>
       <pre>{runId}</pre>
-      <pre>{imageUrl}</pre>
       <button
+        className="cursor-pointer rounded border border-amber-600 p-4"
         onClick={async () => {
           "use server";
-          await resumeHook(`dance-image-${imageUrl}`, { flarm: "adfStart" });
-          console.debug("Resume hook", runId);
+          await continueWorkflowAction(runId);
         }}
       >
         Start
+      </button>
+      <button
+        className="cursor-pointer rounded border border-amber-600 p-4"
+        onClick={async () => {
+          "use server";
+          await cancelWorkflowAction(runId);
+        }}
+      >
+        Cancel
       </button>
       {/* <DanceConsent
         // onOpenChange={(open, details) => {

@@ -17,22 +17,22 @@ export function ImageUpload() {
 
   const [isPending, startTransition] = React.useTransition();
 
-  const originalImageUrl = useOriginalImageUrl(params.runId);
+  const originalImageUrl = useOriginalImageUrl(params.runId) as string;
 
-  const previewFile = params.runId ? undefined : selectedFile;
-
-  const imageSrc = previewFile
-    ? URL.createObjectURL(previewFile)
-    : originalImageUrl;
+  const imageSrc = params.runId
+    ? originalImageUrl
+    : selectedFile
+      ? URL.createObjectURL(selectedFile)
+      : BlankImage;
 
   return (
     <>
       <Image
-        alt={previewFile ? "Selected image" : "Original image"}
+        alt="Image of person who we will make dance."
         className="size-[90%] rounded-md object-cover [grid-area:upload]"
         fill
         loading="eager"
-        src={imageSrc ?? BlankImage}
+        src={imageSrc}
         unoptimized
       />
       <input
@@ -45,11 +45,10 @@ export function ImageUpload() {
           const file = currentTarget?.files?.[0];
           if (!file) return;
           startTransition(async () => {
-            const { url } = await uploadImage(file);
-            console.debug("Uploaded image:", url);
             setSelectedFile(file);
             currentTarget.value = "";
-            await startWorkflowAction(url);
+            const putBlobResult = await uploadImage(file);
+            await startWorkflowAction(putBlobResult);
           });
         }}
         required
