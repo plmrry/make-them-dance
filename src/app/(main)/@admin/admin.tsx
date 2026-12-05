@@ -1,8 +1,10 @@
 import { Button } from "@base-ui/react/button";
+import Image from "next/image";
 import React from "react";
 import { AdminLogin } from "./admin-login";
 import { AdminPastRunList } from "./admin-past-run-list";
 import { hasAdminSession, lockAdmin, unlockAdmin } from "./admin-session";
+import { getPreviousRuns } from "./get-previous-runs";
 
 export async function Admin(props: { fallback?: boolean; runId?: string }) {
   if (props.fallback) {
@@ -10,6 +12,8 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
   }
   if (!(await hasAdminSession()))
     return <AdminLogin unlockAction={unlockAdmin} />;
+
+  const previousRuns = getPreviousRuns();
 
   return (
     <>
@@ -31,6 +35,9 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
         <h3 className="text-center text-xl font-semibold" id="gallery-heading">
           Gallery
         </h3>
+        <React.Suspense name="Gallery">
+          <AdminGallery previousRuns={previousRuns} />
+        </React.Suspense>
       </section>
       <section
         aria-labelledby="past-runs-heading"
@@ -50,7 +57,10 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
           }
           name="Previous Runs"
         >
-          <AdminPastRunList currentRunId={props.runId} />
+          <AdminPastRunList
+            currentRunId={props.runId}
+            previousRuns={previousRuns}
+          />
         </React.Suspense>
       </section>
       <form action={lockAdmin}>
@@ -65,3 +75,29 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
   );
 }
 export type Admin = typeof Admin;
+
+async function AdminGallery(props: {
+  previousRuns: ReturnType<getPreviousRuns>;
+}) {
+  const { history } = await props.previousRuns;
+  const gifs = history?.flatMap(({ gifUrl, runId }) =>
+    gifUrl ? [{ gifUrl, runId }] : [],
+  );
+  if (!gifs?.length) return null;
+
+  return (
+    <div className="grid w-full grid-cols-3 gap-2">
+      {gifs.map(({ gifUrl, runId }) => (
+        <Image
+          alt={`Dance from run ${runId}`}
+          className="h-auto w-full"
+          height={720}
+          key={runId}
+          src={gifUrl}
+          unoptimized
+          width={720}
+        />
+      ))}
+    </div>
+  );
+}
