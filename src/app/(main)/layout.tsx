@@ -10,6 +10,7 @@ export default function DanceLayout(props: LayoutProps<"/">) {
         Make Them Dance
       </Link>
       {props.children}
+      {props.floomf}
     </main>
   );
 }
