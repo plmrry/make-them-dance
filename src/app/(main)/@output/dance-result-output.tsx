@@ -1,5 +1,7 @@
 "use client";
 
+import { track } from "@vercel/analytics";
+import Image from "next/image";
 import React from "react";
 import type { WorkflowOutput } from "../workflow";
 import { getDanceMediaUrl } from "../dance-media-url";
@@ -81,48 +83,32 @@ export function DanceResultOutput(props: { runId?: string }) {
       <h2 className="text-center text-3xl font-semibold" id="output-heading">
         Output
       </h2>
-      <OutputVideo files={files} pending={pending} rendering={rendering} />
+      <OutputPreview files={files} pending={pending} rendering={rendering} />
     </section>
   );
 }
 export type DanceResultOutput = typeof DanceResultOutput;
 
-function OutputVideo(props: {
+function OutputPreview(props: {
   files: OutputFiles;
   pending: boolean;
   rendering: boolean;
 }) {
-  const webmUrl = props.files.webm?.url;
+  const gifUrl = props.files.gif?.url;
+  const webmUrl = props.pending ? undefined : props.files.webm?.url;
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-3">
-        {outputFormats.map(({ extension, label }) => {
-          const file = props.files[extension];
-          return (
-            <div className="grid gap-3" key={extension}>
-              <a
-                className="rounded-xl px-2 py-3 text-center text-sm outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30"
-                href={file?.url}
-                inert={!file}
-                target="_blank"
-              >
-                Open {label}
-              </a>
-              <a
-                className="rounded-xl px-2 py-3 text-center text-sm outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30 motion-safe:data-pending:animate-pulse"
-                data-pending={(props.pending && !file) || undefined}
-                download
-                href={file?.downloadUrl}
-                inert={!file}
-              >
-                Download {label}
-              </a>
-            </div>
-          );
-        })}
-      </div>
-      {webmUrl ? (
+      {gifUrl ? (
+        <Image
+          alt="Generated dance"
+          className="aspect-square w-full border border-muted-foreground/50 object-contain"
+          height={720}
+          src={gifUrl}
+          unoptimized
+          width={720}
+        />
+      ) : webmUrl ? (
         <video
           aria-label="Generated dance"
           autoPlay
@@ -140,6 +126,38 @@ function OutputVideo(props: {
           role="img"
         />
       )}
+      <div className="grid grid-cols-3 gap-3">
+        {outputFormats.map(({ extension, label }) => {
+          const file = props.files[extension];
+          return (
+            <div className="grid gap-3" key={extension}>
+              <a
+                className="rounded-xl px-2 py-3 text-center text-sm outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30"
+                href={file?.url}
+                inert={!file}
+                onClick={() =>
+                  track("Open Dance Output", { format: extension })
+                }
+                target="_blank"
+              >
+                Open {label}
+              </a>
+              <a
+                className="rounded-xl px-2 py-3 text-center text-sm outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30 motion-safe:data-pending:animate-pulse"
+                data-pending={(props.pending && !file) || undefined}
+                download
+                href={file?.downloadUrl}
+                inert={!file}
+                onClick={() =>
+                  track("Download Dance Output", { format: extension })
+                }
+              >
+                Download {label}
+              </a>
+            </div>
+          );
+        })}
+      </div>
     </>
   );
 }
