@@ -4,6 +4,7 @@ import { start } from "workflow/api";
 import { WorkflowRunNotFoundError } from "workflow/errors";
 import { getWorld } from "workflow/runtime";
 import { hasAdminSession } from "../@admin/admin-session";
+import { isImageUploadPath } from "../@upload/image-upload-path";
 import debug from "../debug";
 import { getRunOwnerHash } from "../run-owner";
 import { makeThemDanceWorkflow } from "../workflow";
@@ -26,8 +27,13 @@ export async function deleteYourDataAction(
       return { message: "Workflow run not found." };
 
     const ownerHash = await getRunOwnerHash();
+    const imageUrl = run.attributes?.imageUrl;
+    const image = typeof imageUrl === "string" ? URL.parse(imageUrl) : null;
     if (
-      (!ownerHash || ownerHash !== run.attributes?.ownerHash) &&
+      (!ownerHash ||
+        ownerHash !== run.attributes?.ownerHash ||
+        (typeof imageUrl === "string" &&
+          (!image || !isImageUploadPath(image.pathname.slice(1), ownerHash)))) &&
       !(await hasAdminSession())
     ) {
       return {

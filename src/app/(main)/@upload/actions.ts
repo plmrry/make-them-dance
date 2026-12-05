@@ -1,20 +1,30 @@
 "use server";
 
 import crypto from "node:crypto";
-import type { PutBlobResult } from "@vercel/blob";
+import { head } from "@vercel/blob";
 import { redirect } from "next/navigation";
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
 import { getContinueHookToken } from "../continue-hook";
 import { getRunOwnerHash } from "../run-owner";
 import { makeThemDanceWorkflow } from "../workflow";
 import { getRunAttributes } from "./get-run-attributes";
+import { isImageUploadPath } from "./image-upload-path";
 
-export async function startWorkflowAction(putBlobResult: PutBlobResult) {
-  const imageUrl = putBlobResult.url;
-  const imageId = crypto.hash("sha1", imageUrl);
+export async function prepareImageUploadAction() {
   const ownerHash = await getRunOwnerHash({ create: true });
   if (!ownerHash) throw new Error("Could not initialize run ownership.");
 
+  return `dance-input/${ownerHash}/${crypto.randomUUID()}`;
+}
+export type prepareImageUploadAction = typeof prepareImageUploadAction;
+
+export async function startWorkflowAction(pathname: string) {
+  const ownerHash = await getRunOwnerHash();
+  if (!ownerHash || typeof pathname !== "string" || !isImageUploadPath(pathname, ownerHash))
+    throw new Error("Invalid image upload.");
+
+  const { url: imageUrl } = await head(pathname);
+  const imageId = crypto.hash("sha1", imageUrl);
   const run = await start(makeThemDanceWorkflow, [{ imageId, imageUrl }], {
     attributes: {
       imageId,

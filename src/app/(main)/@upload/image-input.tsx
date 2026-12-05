@@ -2,14 +2,16 @@
 
 import { uploadPresigned } from "@vercel/blob/client";
 import React from "react";
-import { startWorkflowAction } from "./actions";
+import { prepareImageUploadAction, startWorkflowAction } from "./actions";
 
 async function uploadImage(image: File) {
-  return uploadPresigned(image.name, image, {
+  const pathname = await prepareImageUploadAction();
+  await uploadPresigned(pathname, image, {
     access: "public",
     contentType: image.type,
     handleUploadUrl: "/image/upload",
   });
+  return pathname;
 }
 
 export function ImageInput() {
@@ -24,8 +26,8 @@ export function ImageInput() {
         if (!file) return;
         React.startTransition(async () => {
           currentTarget.value = "";
-          const putBlobResult = await uploadImage(file);
-          await startWorkflowAction(putBlobResult);
+          const pathname = await uploadImage(file);
+          await startWorkflowAction(pathname);
         });
       }}
       required

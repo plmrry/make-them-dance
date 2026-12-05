@@ -1,6 +1,8 @@
+import { BlobNotFoundError, del } from "@vercel/blob";
 import { Drive, DriveAPIError, Sandbox } from "@vercel/sandbox";
 import { FatalError, getWritable, RetryableError } from "workflow";
 import { getRun } from "workflow/api";
+import { getWorld } from "workflow/runtime";
 import type { WorkflowLog, WorkflowLogCategory } from "../workflow";
 import { danceSandbox, getRunImageDirectory } from "../workflow";
 
@@ -10,6 +12,8 @@ export async function deleteDataWorkflow(runId: string) {
   try {
     await writeDeleteDataLog("Sandbox", "Deleting sandbox images.");
     await deleteSandboxImages(runId);
+    await writeDeleteDataLog("Step", "Deleting the uploaded image from Blob.");
+    await deleteUploadedImage(runId);
     await writeDeleteDataLog("Workflow", "Deleting workflow data.");
     await deleteWorkflowData(runId);
     await writeDeleteDataLog("Workflow", "Deletion complete.");
@@ -49,6 +53,28 @@ async function deleteSandboxImages(runId: string) {
     force: true,
     recursive: true,
   });
+}
+
+async function deleteUploadedImage(runId: string) {
+  "use step";
+
+  const world = await getWorld();
+  const run = await world.runs.get(runId, { resolveData: "none" });
+  const imageUrl = run.attributes?.imageUrl;
+  if (typeof imageUrl !== "string") return;
+
+  const image = URL.parse(imageUrl);
+  if (
+    image?.protocol !== "https:" ||
+    !image.hostname.endsWith(".public.blob.vercel-storage.com")
+  )
+    throw new FatalError("The uploaded image does not have a valid Blob URL.");
+
+  try {
+    await del(image.href);
+  } catch (error) {
+    if (!(error instanceof BlobNotFoundError)) throw error;
+  }
 }
 
 async function deleteWorkflowData(runId: string) {

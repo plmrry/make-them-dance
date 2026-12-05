@@ -42,7 +42,7 @@ export function DeleteYourData(props: { runId?: string }) {
       onSubmit={(event) => {
         if (
           !window.confirm(
-            "Permanently delete this run’s sandbox images and workflow data?",
+            "Permanently delete this run’s uploaded image, sandbox images, and workflow data?",
           )
         ) {
           event.preventDefault();
