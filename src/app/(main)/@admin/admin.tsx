@@ -97,7 +97,7 @@ async function AdminGallery(props: {
         >
           <Image
             alt={`Dance from run ${runId}`}
-            className="size-full object-cover"
+            className="size-full cursor-pointer object-cover"
             height={720}
             src={gifUrl}
             unoptimized
