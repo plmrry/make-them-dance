@@ -71,6 +71,7 @@
     "oxlint-tsgolint": "latest",
     "portless": "latest",
     "postcss": "latest",
+    "postcss-load-config": "latest",
     "tailwindcss": "latest",
     "ts-morph": "latest",
     "turbo": "latest",
