@@ -10,7 +10,7 @@ This repository is linked to a [v0](https://v0.app) project. You can continue de
 
 ## Getting Started
 
-Use Node.js 26 and pnpm 12. Install dependencies and run the development server.
+Use Node.js 26.14.0 and pnpm 12. Install dependencies and run the development server.
 
 ```bash
 pnpm install

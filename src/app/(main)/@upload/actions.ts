@@ -5,8 +5,8 @@ import type { PutBlobResult } from "@vercel/blob";
 import { redirect } from "next/navigation";
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
 import { getContinueHookToken } from "../continue-hook";
-import { getRunAttributes } from "../get-run-attributes";
 import { makeThemDanceWorkflow } from "../workflow";
+import { getRunAttributes } from "./get-run-attributes";
 
 export async function startWorkflowAction(putBlobResult: PutBlobResult) {
   const imageUrl = putBlobResult.url;

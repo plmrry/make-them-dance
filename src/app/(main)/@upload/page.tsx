@@ -6,8 +6,8 @@ import { ImageUpload } from "./image-upload";
 
 export default function UploadPage(
   props:
-    | { fallback: true }
-    | { consent?: boolean; params: Promise<{ runId?: string }> },
+    | { consent?: boolean; params: Promise<{ runId?: string }> }
+    | { fallback: true },
 ) {
   const fallback = "fallback" in props;
   return (
