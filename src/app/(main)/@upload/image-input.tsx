@@ -30,6 +30,9 @@ export function ImageInput() {
           await startWorkflowAction(pathname);
         });
       }}
+      onClick={() => {
+        navigator.sendBeacon("/image/upload-click");
+      }}
       required
       type="file"
     />
