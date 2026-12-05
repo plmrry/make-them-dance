@@ -4,14 +4,13 @@ import { uploadPresigned } from "@vercel/blob/client";
 import React from "react";
 import { startWorkflowAction } from "./actions";
 
-export async function uploadImage(image: File) {
+async function uploadImage(image: File) {
   return uploadPresigned(image.name, image, {
     access: "public",
     contentType: image.type,
     handleUploadUrl: "/image/upload",
   });
 }
-export type uploadImage = typeof uploadImage;
 
 export function ImageInput() {
   return (

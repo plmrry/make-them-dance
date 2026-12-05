@@ -87,7 +87,6 @@ export async function makeThemDanceWorkflow({
         return;
       }
     }
-    await writeOriginalImageStep(imageUrl);
     const frameRecords = planDance().map((move, index) => ({
       id: index + 1,
       move,
@@ -160,20 +159,6 @@ async function logStep(
   return withStepErrorLogging(category, "Writing workflow log", () =>
     writeWorkflowLog(category, message, timestamp),
   );
-}
-
-async function writeOriginalImageStep(imageUrl: string) {
-  "use step";
-  return withStepErrorLogging("Step", "Writing original image", async () => {
-    const writer = getWritable<string>({
-      namespace: "original-image",
-    }).getWriter();
-    try {
-      await writer.write(imageUrl);
-    } finally {
-      writer.releaseLock();
-    }
-  });
 }
 
 async function fetchImage(imageUrl: string): Promise<DanceImage> {
@@ -633,7 +618,7 @@ async function cancelRunStep() {
 async function closeLogStep() {
   "use step";
   let failure: FatalError | undefined;
-  for (const namespace of ["frames", "original-image", "output", "logs"]) {
+  for (const namespace of ["frames", "output", "logs"]) {
     try {
       await getWritable({ namespace }).close();
     } catch (error) {
