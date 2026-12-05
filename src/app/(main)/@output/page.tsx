@@ -1,4 +1,5 @@
 import React from "react";
+import { Gallery } from "../gallery";
 import { DanceResultFrames } from "./dance-result-frames";
 import { DanceResultOutput } from "./dance-result-output";
 import { DeleteYourData } from "./delete-your-data";
@@ -29,6 +30,7 @@ export default function OutputPage(
           </React.Suspense>
         </>
       )}
+      <Gallery />
     </div>
   );
 }

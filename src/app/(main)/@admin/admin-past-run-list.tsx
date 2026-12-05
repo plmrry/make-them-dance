@@ -1,13 +1,10 @@
 import Link from "next/link";
-import type { getPreviousRuns } from "./get-previous-runs";
 import { formatRelativeTime } from "../format-relative-time";
+import { getPreviousRuns } from "../get-previous-runs";
 import { AdminPastRunPreview } from "./admin-past-run-preview";
 
-export async function AdminPastRunList(props: {
-  currentRunId?: string;
-  previousRuns: ReturnType<getPreviousRuns>;
-}) {
-  const { history, now } = await props.previousRuns;
+export async function AdminPastRunList(props: { currentRunId?: string }) {
+  const { history, now } = await getPreviousRuns();
   if (!history) {
     return (
       <p className="text-center text-muted-foreground">

@@ -1,8 +1,9 @@
 import type { WorkflowRun } from "workflow/api";
 import { io } from "next/cache";
+import React from "react";
 import { getRun } from "workflow/api";
 import { getWorld } from "workflow/runtime";
-import { makeThemDanceWorkflow } from "../workflow";
+import { makeThemDanceWorkflow } from "./workflow";
 
 const { workflowId } = makeThemDanceWorkflow as {
   workflowId: string;
@@ -66,7 +67,7 @@ async function listWorkflowRuns(now: number) {
   return workflowHistory;
 }
 
-export async function getPreviousRuns() {
+export const getPreviousRuns = React.cache(async function getPreviousRuns() {
   await io();
   const now = Date.now();
   const history = await listWorkflowRuns(now).catch((error) => {
@@ -75,5 +76,5 @@ export async function getPreviousRuns() {
   });
 
   return { history, now };
-}
+});
 export type getPreviousRuns = typeof getPreviousRuns;
