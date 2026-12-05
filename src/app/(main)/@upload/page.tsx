@@ -16,7 +16,7 @@ export default function UploadPage(
         className="relative grid aspect-square w-full place-items-center rounded-xl p-3 shadow-huge outline outline-muted-foreground/50 [grid-template-areas:'upload'] not-inert:cursor-pointer"
         inert={fallback}
       >
-        <span className="pointer-events-none bg-transparent text-center text-7xl [grid-area:upload]">
+        <span className="pointer-events-none bg-transparent text-center text-7xl [grid-area:upload] motion-safe:animate-pulse motion-safe:[animation-duration:5s]">
           Upload
         </span>
         {!fallback && (
