@@ -4,7 +4,7 @@ import { Button } from "@base-ui/react/button";
 import { Field } from "@base-ui/react/field";
 import { Form } from "@base-ui/react/form";
 import React from "react";
-import type { unlockAdmin } from "../admin-session";
+import type { unlockAdmin } from "./admin-session";
 
 export function AdminLogin(props: { unlockAction: unlockAdmin }) {
   const [message, action, pending] = React.useActionState(

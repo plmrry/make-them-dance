@@ -1,4 +1,6 @@
+import LogsPage from "./page";
+
 export default function LogsDefault() {
-  return null;
+  return <LogsPage fallback />;
 }
 export type LogsDefault = typeof LogsDefault;

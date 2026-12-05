@@ -1,9 +1,9 @@
 import { Button } from "@base-ui/react/button";
 import React from "react";
-import { hasAdminSession, lockAdmin, unlockAdmin } from "../admin-session";
 import { deleteRunDataAction, deleteWorkflowAction } from "./actions";
 import { AdminLogin } from "./admin-login";
 import { AdminPastRunList } from "./admin-past-run-list";
+import { hasAdminSession, lockAdmin, unlockAdmin } from "./admin-session";
 import { DeleteWorkflow } from "./delete-workflow";
 
 export async function Admin(props: { fallback?: boolean; runId?: string }) {

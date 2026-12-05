@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { getRun } from "workflow/api";
 import { WorkflowRunNotFoundError } from "workflow/errors";
-import { hasAdminSession } from "../admin-session";
 import { debug } from "../debug";
 import { makeThemDanceWorkflow } from "../workflow";
+import { hasAdminSession } from "./admin-session";
 
 export async function deleteRunDataAction(runId: string) {
   if (!(await hasAdminSession()))
