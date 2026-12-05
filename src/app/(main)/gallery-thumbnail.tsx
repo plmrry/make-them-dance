@@ -43,7 +43,7 @@ export function GalleryThumbnail(props: { alt: string; gifUrl: string }) {
   const [scale, setScale] = React.useState(1);
 
   return (
-    <div className="aspect-square w-full overflow-hidden">
+    <div className="aspect-square w-full overflow-hidden [contain-intrinsic-block-size:auto_0px] [contain-intrinsic-inline-size:auto_0px] [content-visibility:auto]">
       <Image
         alt={props.alt}
         className="size-full object-cover"
