@@ -1,10 +1,19 @@
 "use client";
 
+import { uploadPresigned } from "@vercel/blob/client";
 import React from "react";
 import { startWorkflowAction } from "./actions";
-import { uploadImage } from "./upload-image";
 
-export function ImageUploadClient() {
+export async function uploadImage(image: File) {
+  return uploadPresigned(image.name, image, {
+    access: "public",
+    contentType: image.type,
+    handleUploadUrl: "/image/upload",
+  });
+}
+export type uploadImage = typeof uploadImage;
+
+export function ImageInput() {
   return (
     <input
       accept="image/*"
@@ -25,4 +34,4 @@ export function ImageUploadClient() {
     />
   );
 }
-export type ImageUploadClient = typeof ImageUploadClient;
+export type ImageInput = typeof ImageInput;

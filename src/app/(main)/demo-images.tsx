@@ -2,11 +2,10 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { startWorkflowAction } from "./actions";
+import { startWorkflowAction, uploadImageAction } from "./actions";
 import Beach from "./demo-images/beach-reference.jpeg";
 import Nowadays from "./demo-images/nowies.jpeg";
 import Paddler from "./demo-images/paddler.jpeg";
-import { uploadImage } from "./upload-image";
 
 const demoImages = [
   [Beach, "beach.jpeg"],
@@ -27,9 +26,9 @@ export function DemoImages() {
             const response = await fetch(image.src);
             const blob = await response.blob();
             const file = new File([blob], filename, { type: blob.type });
-            const { pathname, url } = await uploadImage(file);
-            router.push(`/image/${encodeURIComponent(pathname)}`);
-            await startWorkflowAction(url);
+            const result = await uploadImageAction(file);
+            router.push(`/image/${encodeURIComponent(result.pathname)}`);
+            await startWorkflowAction(result);
           }}
           type="button"
         >

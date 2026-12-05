@@ -2,8 +2,8 @@ import React from "react";
 import { Admin } from "./admin";
 import { Consent } from "./consent";
 import { DanceResults } from "./dance-results";
+import { ImageInput } from "./image-input";
 import { ImageUpload } from "./image-upload";
-import { ImageUploadClient } from "./image-upload-client";
 import { StartOverButton } from "./start-over-button";
 import { WorkflowLogs } from "./workflow-logs";
 
@@ -17,16 +17,11 @@ export default async function Page(
         <span className="pointer-events-none bg-transparent text-center text-7xl [grid-area:upload]">
           Upload
         </span>
-        <React.Suspense name="ImageUploadClient">
+        <React.Suspense name="ImageUpload">
           <ImageUpload params={paramsPromise} />
         </React.Suspense>
-      </label>
-      <label className="relative grid aspect-square w-full cursor-pointer place-items-center rounded-xl p-3 shadow-huge outline outline-muted-foreground/50 [grid-template-areas:'upload']">
-        <span className="pointer-events-none bg-transparent text-center text-7xl [grid-area:upload]">
-          Upload
-        </span>
-        <React.Suspense name="ImageUploadClient">
-          <ImageUploadClient />
+        <React.Suspense name="ImageInput">
+          <ImageInput />
         </React.Suspense>
       </label>
       <React.Suspense name="StartOverButton">
