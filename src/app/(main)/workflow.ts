@@ -53,10 +53,13 @@ const outputLabels: Record<OutputFormat, string> = {
   webm: "WebM",
 };
 
-export async function makeThemDanceWorkflow(
-  imageUrl: string,
-  imageEtag: string,
-) {
+export async function makeThemDanceWorkflow({
+  imageId,
+  imageUrl,
+}: {
+  imageId: string;
+  imageUrl: string;
+}) {
   "use workflow";
   try {
     await logStep(
@@ -68,7 +71,7 @@ export async function makeThemDanceWorkflow(
       await logStep("Workflow", `Creating hook.`);
 
       using hook = continueHook.create({
-        token: getContinueHookToken({ etag: imageEtag }),
+        token: getContinueHookToken({ imageId }),
       });
 
       await logStep("Workflow", `Waiting for hook.`);

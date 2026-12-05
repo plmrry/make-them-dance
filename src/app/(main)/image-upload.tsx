@@ -1,10 +1,13 @@
 import Image from "next/image";
+import { connection } from "next/server";
 import { getWorld } from "workflow/runtime";
 import BlankImage from "./blank-image.png";
 
 export async function ImageUpload(props: {
   params?: Promise<{ etag?: string; runId?: string }>;
 }) {
+  await connection();
+
   const params = await props.params;
 
   const world = await getWorld();

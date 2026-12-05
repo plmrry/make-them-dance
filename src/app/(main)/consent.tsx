@@ -5,10 +5,11 @@ import { cancelWorkflowAction, continueWorkflowAction } from "./actions";
 
 const consentText = `If you agree, we'll send your image to Google's Gemini model to generate dance frames. Your image data can be deleted after the image generation workflow is complete.`;
 
-export async function Consent(props: { runId?: string }) {
+export async function Consent(props: { imageId?: string; runId?: string }) {
   await connection();
 
   const runId = props.runId;
+  const imageId = props.imageId;
 
   return (
     <>
@@ -17,7 +18,7 @@ export async function Consent(props: { runId?: string }) {
         className="cursor-pointer rounded border border-amber-600 p-4"
         onClick={async () => {
           "use server";
-          await continueWorkflowAction(runId);
+          await continueWorkflowAction({ imageId, runId });
         }}
       >
         Start

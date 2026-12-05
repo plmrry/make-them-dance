@@ -7,7 +7,9 @@ import { ImageUploadClient } from "./image-upload-client";
 import { StartOverButton } from "./start-over-button";
 import { WorkflowLogs } from "./workflow-logs";
 
-export default async function Page(props: PageProps<"/" | "/run/[runId]">) {
+export default async function Page(
+  props: PageProps<"/" | "/image/[imageId]/run/[runId]">,
+) {
   const paramsPromise = props.params;
   return (
     <>
@@ -15,8 +17,8 @@ export default async function Page(props: PageProps<"/" | "/run/[runId]">) {
         <span className="pointer-events-none bg-transparent text-center text-7xl [grid-area:upload]">
           Upload
         </span>
-        <React.Suspense name="ImageUpload">
-          {/* <ImageUpload params={paramsPromise} /> */}
+        <React.Suspense name="ImageUploadClient">
+          <ImageUpload params={paramsPromise} />
         </React.Suspense>
       </label>
       <label className="relative grid aspect-square w-full cursor-pointer place-items-center rounded-xl p-3 shadow-huge outline outline-muted-foreground/50 [grid-template-areas:'upload']">
@@ -31,8 +33,8 @@ export default async function Page(props: PageProps<"/" | "/run/[runId]">) {
         <StartOverButton />
       </React.Suspense>
       <React.Suspense name="Consent">
-        {paramsPromise.then((params: { runId?: string }) => (
-          <Consent runId={params.runId} />
+        {paramsPromise.then((params: { imageId?: string; runId?: string }) => (
+          <Consent imageId={params.imageId} runId={params.runId} />
         ))}
       </React.Suspense>
       <div className="grid w-full justify-items-center gap-y-10 inert:opacity-50">

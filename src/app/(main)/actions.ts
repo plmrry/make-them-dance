@@ -1,5 +1,6 @@
 "use server";
 
+import crypto from "node:crypto";
 import type { PutBlobResult } from "@vercel/blob";
 import { redirect } from "next/navigation";
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
@@ -9,31 +10,37 @@ import { makeThemDanceWorkflow } from "./workflow";
 
 export async function startWorkflowAction(putBlobResult: PutBlobResult) {
   const imageUrl = putBlobResult.url;
-  const imageEtag = JSON.parse(putBlobResult.etag);
-  const run = await start(makeThemDanceWorkflow, [imageUrl, imageEtag], {
+  const imageId = crypto.hash("sha1", imageUrl);
+  const run = await start(makeThemDanceWorkflow, [{ imageId, imageUrl }], {
     attributes: {
-      imageEtag,
+      imageId,
       imageUrl,
     },
     hook: {
       metadata: {
-        imageEtag,
+        imageId,
         imageUrl,
       },
-      token: getContinueHookToken({ etag: imageEtag }),
+      token: getContinueHookToken({ imageId }),
     },
   });
   const runId = run.runId;
-  redirect(`/image/${imageEtag}/run/${runId}`);
+  redirect(`/image/${imageId}/run/${runId}`);
 }
 export type startWorkflowAction = typeof startWorkflowAction;
 
-export async function continueWorkflowAction(etag?: string, runId?: string) {
+export async function continueWorkflowAction({
+  imageId,
+  runId,
+}: {
+  imageId?: string;
+  runId?: string;
+}) {
   if (!runId) return;
-  if (!etag) return;
+  if (!imageId) return;
 
   try {
-    const hook = await getHookByToken(getContinueHookToken({ etag }));
+    const hook = await getHookByToken(getContinueHookToken({ imageId }));
     if (!hook) return;
     await resumeHook(hook, { continue: true });
   } catch {}

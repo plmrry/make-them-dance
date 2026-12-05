@@ -1,7 +1,7 @@
 import { defineHook } from "workflow";
 
-export function getContinueHookToken({ etag }: { etag: string }) {
-  return `dance-image-${etag}`;
+export function getContinueHookToken({ imageId }: { imageId: string }) {
+  return `dance-image-${imageId}`;
 }
 
 export const continueHook = defineHook<{
