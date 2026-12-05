@@ -24,7 +24,7 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
         }
         disabledReason={
           !props.runId
-            ? "Open a run from Successful Workflows to manage it."
+            ? "Open a run from Previous Runs to manage it."
             : undefined
         }
         key={props.runId ?? "home"}
@@ -45,7 +45,7 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
               Loading workflow history…
             </p>
           }
-          name="Successful Workflows"
+          name="Previous Runs"
         >
           <AdminPastRunList currentRunId={props.runId} />
         </React.Suspense>
