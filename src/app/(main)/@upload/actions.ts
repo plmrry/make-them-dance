@@ -5,16 +5,21 @@ import type { PutBlobResult } from "@vercel/blob";
 import { redirect } from "next/navigation";
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
 import { getContinueHookToken } from "../continue-hook";
+import { getRunOwnerHash } from "../run-owner";
 import { makeThemDanceWorkflow } from "../workflow";
 import { getRunAttributes } from "./get-run-attributes";
 
 export async function startWorkflowAction(putBlobResult: PutBlobResult) {
   const imageUrl = putBlobResult.url;
   const imageId = crypto.hash("sha1", imageUrl);
+  const ownerHash = await getRunOwnerHash({ create: true });
+  if (!ownerHash) throw new Error("Could not initialize run ownership.");
+
   const run = await start(makeThemDanceWorkflow, [{ imageId, imageUrl }], {
     attributes: {
       imageId,
       imageUrl,
+      ownerHash,
     },
     hook: {
       metadata: {

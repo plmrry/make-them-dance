@@ -1,6 +1,7 @@
 import React from "react";
 import { DanceResultFrames } from "./dance-result-frames";
 import { DanceResultOutput } from "./dance-result-output";
+import { DeleteYourData } from "./delete-your-data";
 
 export default function OutputPage(
   props: { fallback: true } | { params: Promise<{ runId?: string }> },
@@ -45,8 +46,11 @@ async function FramesContent(
 async function OutputContent(
   props: { fallback: true } | { params: Promise<{ runId?: string }> },
 ) {
-  if ("fallback" in props) return <DanceResultOutput />;
-
-  const { runId } = await props.params;
-  return <DanceResultOutput key={runId} runId={runId} />;
+  const runId = "fallback" in props ? undefined : (await props.params).runId;
+  return (
+    <React.Fragment key={runId}>
+      <DanceResultOutput runId={runId} />
+      <DeleteYourData runId={runId} />
+    </React.Fragment>
+  );
 }

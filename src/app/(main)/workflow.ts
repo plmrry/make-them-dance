@@ -12,6 +12,18 @@ import { continueHook, getContinueHookToken } from "./continue-hook";
 import debug from "./debug";
 
 const formatImageNumber = format("d");
+export const danceSandbox = {
+  driveName: "make-them-dance-drive",
+  image: "vercel/sandbox/node:26",
+  mountPath: "/data",
+  name: "make-them-dance-sandbox",
+} as const;
+
+export function getRunImageDirectory(runId: string) {
+  return `${danceSandbox.mountPath}/${runId}`;
+}
+export type getRunImageDirectory = typeof getRunImageDirectory;
+
 const agent = new WorkflowAgent({
   instructions: `
 You are taking the image of a person and turning it into that person doing a single dance move, as an image.
@@ -382,7 +394,7 @@ async function prepareSandboxStep() {
   "use step";
   return withStepErrorLogging("Sandbox", "Preparing sandbox", async () => {
     await writeWorkflowLog("Sandbox", "Preparing.");
-    const drive = await Drive.getOrCreate({ name: "make-them-dance-drive" });
+    const drive = await Drive.getOrCreate({ name: danceSandbox.driveName });
     let ffmpegReady = false;
 
     async function ensureFfmpeg(sandbox: Sandbox) {
@@ -405,9 +417,9 @@ async function prepareSandboxStep() {
     }
 
     const sandbox = await Sandbox.getOrCreate({
-      image: "vercel/sandbox/node:26",
-      mounts: { "/data": drive },
-      name: "make-them-dance-sandbox",
+      image: danceSandbox.image,
+      mounts: { [danceSandbox.mountPath]: drive },
+      name: danceSandbox.name,
       onCreate: ensureFfmpeg,
       onResume: ensureFfmpeg,
       persistent: true,
@@ -431,7 +443,7 @@ async function writeImagesToDriveStep(
     "Writing images to drive",
     async () => {
       const { workflowRunId } = getWorkflowMetadata();
-      const directory = `/data/${workflowRunId}`;
+      const directory = getRunImageDirectory(workflowRunId);
 
       async function writeImage(name: string, image: DanceImage) {
         const extension = /^image\/([a-z0-9]+)(?:[+;]|$)/.exec(

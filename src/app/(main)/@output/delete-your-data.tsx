@@ -1,0 +1,74 @@
+"use client";
+
+import { Button } from "@base-ui/react/button";
+import React from "react";
+import type { WorkflowLog } from "../workflow";
+import { useConsumeLogs } from "../use-consume-logs";
+import { deleteYourDataAction } from "./actions";
+
+const emptyLogs: readonly WorkflowLog[] = [];
+
+export function DeleteYourData(props: { runId?: string }) {
+  const [submission, action, pending] = React.useActionState<
+    Awaited<ReturnType<typeof deleteYourDataAction>>
+  >(deleteYourDataAction.bind(null, props.runId), {});
+  const [stream, setStream] = React.useState<{
+    done: boolean;
+    runId?: string;
+    value: readonly WorkflowLog[];
+  }>({ done: false, value: emptyLogs });
+  const deletionRunId = submission.runId;
+  const updateStream = React.useCallback(
+    (next: { done: boolean; value: readonly WorkflowLog[] }) => {
+      setStream({ ...next, runId: deletionRunId });
+    },
+    [deletionRunId],
+  );
+  useConsumeLogs({
+    initialValue: emptyLogs,
+    path: deletionRunId ? `/run/${deletionRunId}/delete-data` : undefined,
+    setState: updateStream,
+  });
+  const activeStream = stream.runId === deletionRunId ? stream : undefined;
+  const deleting = pending || Boolean(deletionRunId && !activeStream?.done);
+  const logText = activeStream?.value
+    .map(([, category, message]) => `${category}: ${message}`)
+    .join("\n");
+
+  return (
+    <form
+      action={action}
+      className="grid w-full gap-3"
+      onSubmit={(event) => {
+        if (
+          !window.confirm(
+            "Permanently delete this run’s sandbox images and workflow data?",
+          )
+        ) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <h2 className="text-center text-3xl font-semibold">Delete Your Data</h2>
+      <Button
+        className="w-full rounded-xl py-4 outline outline-muted-foreground not-inert:enabled:cursor-pointer disabled:opacity-30 inert:opacity-30"
+        disabled={deleting}
+        inert={!props.runId}
+        type="submit"
+      >
+        {deleting ? "Deleting data…" : "Delete"}
+      </Button>
+      <pre
+        className="min-h-24 min-w-0 rounded-xl p-3 text-sm whitespace-pre-wrap outline outline-muted-foreground/50"
+        inert
+      >
+        {logText ||
+          (deleting ? "Waiting for deletion logs…" : "No deletion logs yet.")}
+      </pre>
+      <p className="text-center text-sm empty:hidden" role="status">
+        {submission.message}
+      </p>
+    </form>
+  );
+}
+export type DeleteYourData = typeof DeleteYourData;

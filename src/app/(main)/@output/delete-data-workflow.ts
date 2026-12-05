@@ -1,0 +1,94 @@
+import { Drive, DriveAPIError, Sandbox } from "@vercel/sandbox";
+import { FatalError, getWritable, RetryableError } from "workflow";
+import { getRun } from "workflow/api";
+import type { WorkflowLog, WorkflowLogCategory } from "../workflow";
+import { danceSandbox, getRunImageDirectory } from "../workflow";
+
+export async function deleteDataWorkflow(runId: string) {
+  "use workflow";
+
+  try {
+    await writeDeleteDataLog("Sandbox", "Deleting sandbox images.");
+    await deleteSandboxImages(runId);
+    await writeDeleteDataLog("Workflow", "Deleting workflow data.");
+    await deleteWorkflowData(runId);
+    await writeDeleteDataLog("Workflow", "Deletion complete.");
+  } catch (error) {
+    await writeDeleteDataLog(
+      "Workflow",
+      "Could not finish deleting this run’s data. Please try again.",
+    );
+    throw error;
+  } finally {
+    await closeDeleteDataLogs();
+  }
+}
+export type deleteDataWorkflow = typeof deleteDataWorkflow;
+
+async function deleteSandboxImages(runId: string) {
+  "use step";
+
+  const drive = await Drive.get({ name: danceSandbox.driveName }).catch(
+    (error: unknown) => {
+      if (error instanceof DriveAPIError && error.response.status === 404)
+        return;
+      throw error;
+    },
+  );
+  if (!drive) return;
+
+  const sandbox = await Sandbox.getOrCreate({
+    image: danceSandbox.image,
+    mounts: { [danceSandbox.mountPath]: drive },
+    name: danceSandbox.name,
+    persistent: true,
+    region: drive.region,
+    resume: true,
+  });
+  await sandbox.fs.rm(getRunImageDirectory(runId), {
+    force: true,
+    recursive: true,
+  });
+}
+
+async function deleteWorkflowData(runId: string) {
+  "use step";
+
+  const result = await getRun(runId).delete();
+  switch (result.outcome) {
+    case "already_deleted":
+    case "deleted":
+      return;
+    case "failed":
+      throw new RetryableError("Could not delete workflow data.");
+    case "not_created":
+    case "not_found":
+      throw new FatalError("Workflow run not found.");
+    case "skipped":
+      throw new FatalError(
+        "Wait for the workflow to finish before deleting its data.",
+      );
+  }
+}
+
+async function writeDeleteDataLog(
+  category: WorkflowLogCategory,
+  message: string,
+) {
+  "use step";
+
+  const writer = getWritable<WorkflowLog>({
+    namespace: "delete-data",
+  }).getWriter();
+  try {
+    await writer.write([new Date().toISOString(), category, message]);
+  } finally {
+    writer.releaseLock();
+  }
+}
+
+async function closeDeleteDataLogs() {
+  "use step";
+
+  await getWritable<WorkflowLog>({ namespace: "delete-data" }).close();
+}
