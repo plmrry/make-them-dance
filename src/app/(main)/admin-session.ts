@@ -29,8 +29,8 @@ async function configuredPassword() {
 
 function matchesPassword(actual: string, expected: string) {
   return crypto.timingSafeEqual(
-    crypto.createHash("sha256").update(actual).digest(),
-    crypto.createHash("sha256").update(expected).digest(),
+    crypto.hash("sha256", actual, "buffer"),
+    crypto.hash("sha256", expected, "buffer"),
   );
 }
 
@@ -87,9 +87,6 @@ export type unlockAdmin = typeof unlockAdmin;
 
 export async function lockAdmin() {
   "use server";
-  (await cookies()).set(sessionCookie, "", {
-    ...sessionCookieOptions,
-    maxAge: 0,
-  });
+  (await cookies()).delete(sessionCookie);
 }
 export type lockAdmin = typeof lockAdmin;
