@@ -38,15 +38,19 @@ export default async function Page(
       </React.Suspense>
       <Consent open={props.consent} params={paramsPromise} />
       <div className="grid w-full justify-items-center gap-y-10 inert:opacity-50">
-        <React.Suspense name="Main">
+        <React.Suspense name="WorkflowLogs">
           {paramsPromise.then((params: { runId?: string }) => (
-            <>
-              <div className="grid w-full grid-cols-1 gap-4">
-                <h2 className="text-center text-3xl font-semibold">Logs</h2>
-                <WorkflowLogs key={params.runId} runId={params.runId} />
-              </div>
-              <DanceResults key={params.runId} runId={params.runId} />
-            </>
+            <div className="grid w-full grid-cols-1 gap-4">
+              <h2 className="text-center text-3xl font-semibold">Logs</h2>
+              <WorkflowLogs key={params.runId} runId={params.runId} />
+            </div>
+          ))}
+        </React.Suspense>
+      </div>
+      <div className="grid w-full justify-items-center gap-y-10 inert:opacity-50">
+        <React.Suspense name="DanceResults">
+          {paramsPromise.then((params: { runId?: string }) => (
+            <DanceResults key={params.runId} runId={params.runId} />
           ))}
         </React.Suspense>
       </div>
