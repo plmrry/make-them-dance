@@ -1,76 +1,102 @@
-import { Check } from "lucide-react";
 import { io } from "next/cache";
 import Link from "next/link";
-import React from "react";
+import { getRun } from "workflow/api";
+import { hydrateData, observabilityRevivers } from "workflow/observability";
 import { getWorld } from "workflow/runtime";
 import { formatRelativeTime } from "./format-relative-time";
+import { PastRunPreview } from "./past-run-preview";
 import { makeThemDanceWorkflow } from "./workflow";
 
 const { workflowId } = makeThemDanceWorkflow as {
   workflowId: string;
 } & typeof makeThemDanceWorkflow;
-const runLimit = 20;
 
-async function listCompletedRuns() {
+async function getGifUrl(runId: string, output: unknown) {
+  let result = hydrateData(output, observabilityRevivers);
+  if (result instanceof Uint8Array) result = await getRun(runId).returnValue;
+  if (
+    typeof result === "object" &&
+    result !== null &&
+    "gif" in result &&
+    typeof result.gif === "string"
+  )
+    return result.gif;
+}
+
+async function listCompletedRuns(now: number) {
   const world = await getWorld();
-  const { data } = await world.runs.list({
-    pagination: { limit: runLimit + 1, sortOrder: "desc" },
-    resolveData: "none",
-    status: "completed",
-    workflowName: workflowId,
-  });
-  return data;
+  const history: { createdAt: Date; gifUrl?: string; runId: string }[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const page = await world.runs.list({
+      pagination: { cursor, limit: 100, sortOrder: "desc" },
+      resolveData: "all",
+      status: "completed",
+      workflowName: workflowId,
+    });
+    const completed = page.data.filter(
+      (run) =>
+        run.status === "completed" &&
+        run.output != null &&
+        (!run.expiredAt || run.expiredAt.getTime() > now),
+    );
+    history.push(
+      ...(await Promise.all(
+        completed.map(async ({ createdAt, output, runId }) => ({
+          createdAt,
+          gifUrl: await getGifUrl(runId, output).catch(() => undefined),
+          runId,
+        })),
+      )),
+    );
+    cursor = page.hasMore ? (page.cursor ?? undefined) : undefined;
+  } while (cursor);
+
+  return history;
 }
 
 export async function PastRunList(props: { currentRunId?: string }) {
   await io();
-  const runs = await listCompletedRuns().catch((error) => {
-    console.error("Could not list past runs", error);
+  const now = Date.now();
+  const history = await listCompletedRuns(now).catch((error) => {
+    console.error("Could not list successful workflows", error);
     return null;
   });
-  if (!runs) {
+  if (!history) {
     return (
-      <p className="text-center text-muted-foreground">Past runs unavailable</p>
+      <p className="text-center text-muted-foreground">
+        Workflow history is unavailable.
+      </p>
     );
   }
 
-  const now = Date.now();
-  const history = runs
-    .filter((run) => !run.expiredAt || run.expiredAt.getTime() > now)
-    .slice(0, runLimit);
-
   if (!history.length) {
     return (
-      <p className="text-center text-muted-foreground">No past runs yet</p>
+      <p className="text-center text-muted-foreground">
+        No successful workflows yet.
+      </p>
     );
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] place-content-center gap-x-4 gap-y-1">
-      {history.map(({ createdAt, runId }) => {
+    <div className="grid w-full gap-1">
+      {history.map(({ createdAt, gifUrl, runId }) => {
         const isCurrent = runId === props.currentRunId;
         return (
-          <React.Fragment key={runId}>
-            <Link
-              aria-current={isCurrent}
-              className="truncate underline decoration-dotted underline-offset-2 not-aria-current:opacity-50 aria-current:font-bold"
-              href={`/run/${encodeURIComponent(runId)}`}
-              prefetch={false}
-            >
-              {runId}
-            </Link>
-            <Link
-              aria-current={isCurrent}
-              className="text-end underline decoration-dotted underline-offset-2 not-aria-current:opacity-50 aria-current:font-bold"
-              href={`/run/${encodeURIComponent(runId)}`}
-              prefetch={false}
-              scroll={false}
-            >
-              <time dateTime={createdAt.toISOString()}>
-                {formatRelativeTime(createdAt.getTime(), now)}
-              </time>
-            </Link>
-          </React.Fragment>
+          <Link
+            aria-current={isCurrent ? "page" : undefined}
+            className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 underline decoration-dotted underline-offset-2 aria-current:font-bold"
+            href={`/run/${encodeURIComponent(runId)}`}
+            key={runId}
+            prefetch={false}
+          >
+            <PastRunPreview key={gifUrl} url={gifUrl} />
+            <span className="truncate">{runId}</span>
+            <time className="text-end" dateTime={createdAt.toISOString()}>
+              {formatRelativeTime(createdAt.getTime(), now)}
+            </time>
+          </Link>
         );
       })}
     </div>

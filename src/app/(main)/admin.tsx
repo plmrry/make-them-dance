@@ -4,6 +4,7 @@ import React from "react";
 import { getRun } from "workflow/api";
 import { WorkflowRunNotFoundError } from "workflow/errors";
 import { debug } from "./debug";
+import { deleteRunData } from "./delete-run-data";
 import { DeleteWorkflow } from "./delete-workflow";
 import { PastRunList } from "./past-run-list";
 import { makeThemDanceWorkflow } from "./workflow";
@@ -55,8 +56,27 @@ async function deleteWorkflowAction(runId: string) {
 }
 
 export async function Admin(props: { runId?: string }) {
+  const showLocalDelete = canDeleteLocalRuns();
+
   return (
     <React.Suspense name="Admin">
+      <DeleteWorkflow
+        deleteAction={
+          props.runId && showLocalDelete
+            ? deleteWorkflowAction.bind(null, props.runId)
+            : undefined
+        }
+        deleteDataAction={
+          props.runId ? deleteRunData.bind(null, props.runId) : undefined
+        }
+        disabledReason={
+          !props.runId
+            ? "Open a run from Successful Workflows to manage it."
+            : undefined
+        }
+        key={props.runId ?? "home"}
+        showLocalDelete={showLocalDelete}
+      />
       <section
         aria-labelledby="past-runs-heading"
         className="grid w-full grid-cols-1 gap-8"
@@ -65,33 +85,19 @@ export async function Admin(props: { runId?: string }) {
           className="text-center text-3xl font-semibold"
           id="past-runs-heading"
         >
-          Past Runs
+          Successful Workflows
         </h2>
         <React.Suspense
           fallback={
             <p className="text-center text-muted-foreground">
-              Loading past runs…
+              Loading workflow history…
             </p>
           }
         >
           <PastRunList currentRunId={props.runId} />
         </React.Suspense>
       </section>
-      <DeleteWorkflow
-        deleteAction={
-          props.runId && canDeleteLocalRuns()
-            ? deleteWorkflowAction.bind(null, props.runId)
-            : undefined
-        }
-        disabledReason={
-          !props.runId
-            ? "Open a run from Past Runs to manage it."
-            : !canDeleteLocalRuns()
-              ? "Only local development runs can be deleted."
-              : undefined
-        }
-        key={props.runId ?? "home"}
-      />
     </React.Suspense>
   );
 }
+export type Admin = typeof Admin;
