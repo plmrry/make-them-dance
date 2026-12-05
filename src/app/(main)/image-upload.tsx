@@ -3,9 +3,8 @@
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import React from "react";
-import { cancelWorkflowAction, startWorkflowAction } from "./actions";
+import { startWorkflowAction } from "./actions";
 import BlankImage from "./blank-image.png";
-import { DanceConsent } from "./dance-consent";
 import { uploadImage } from "./upload-image";
 import { useOriginalImageUrl } from "./use-original-image-url";
 
@@ -55,21 +54,6 @@ export function ImageUpload() {
         }}
         required
         type="file"
-      />
-      <DanceConsent
-        onOpenChange={(open, details) => {
-          if (open) return;
-          const target = details.event.target as HTMLButtonElement;
-          const didAgree = target?.dataset?.agree ? true : false;
-
-          startTransition(async () => {
-            if (!didAgree) {
-              await cancelWorkflowAction(runId);
-            } else {
-            }
-          });
-        }}
-        open={Boolean(runId)}
       />
     </>
   );

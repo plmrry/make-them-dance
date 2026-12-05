@@ -3,6 +3,7 @@ import { BlobNotFoundError, get, head, put } from "@vercel/blob";
 import { Drive, Sandbox } from "@vercel/sandbox";
 import { format } from "d3";
 import {
+  createHook,
   FatalError,
   getStepMetadata,
   getWorkflowMetadata,
@@ -58,6 +59,15 @@ export async function makeThemDanceWorkflow(imageUrl: string) {
     "Started.",
     getWorkflowMetadata().workflowStartedAt,
   );
+  {
+    using hook = createHook({
+      token: `dance-image-${imageUrl}`,
+    });
+
+    for await (const message of hook) {
+      console.log(`Hook message:`, message);
+    }
+  }
   await writeOriginalImageStep(imageUrl);
   let result: DanceResult;
   try {
