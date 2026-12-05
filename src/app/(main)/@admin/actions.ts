@@ -1,6 +1,5 @@
 "use server";
 
-import { del, list } from "@vercel/blob";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { getHookByToken, getRun, resumeHook } from "workflow/api";
@@ -10,7 +9,9 @@ import {
   getSubmitToGalleryHookToken,
   submitToGalleryWorkflow,
 } from "../@output/submit-to-gallery-workflow";
+import { isPrivateBlobUrl } from "../dance-media-url";
 import { debug } from "../debug";
+import { deleteGeneratedBlobs } from "../delete-generated-blobs";
 import { makeThemDanceWorkflow } from "../workflow";
 import { hasAdminSession } from "./admin-session";
 
@@ -98,36 +99,20 @@ export async function deleteRunDataAction(runId: string) {
     return "Invalid run ID.";
 
   try {
-    const run = getRun(runId);
+    const world = await getWorld();
+    const run = await world.runs.get(runId, { resolveData: "none" });
     const { workflowId } = makeThemDanceWorkflow as {
       workflowId: string;
     } & typeof makeThemDanceWorkflow;
-    if ((await run.workflowName) !== workflowId)
-      return "Workflow run not found.";
-    if (!["cancelled", "completed", "failed"].includes(await run.status))
+    if (run.workflowName !== workflowId) return "Workflow run not found.";
+    if (!["cancelled", "completed", "failed"].includes(run.status))
       return "Wait for the run to finish before deleting its data.";
 
-    const urls: string[] = [];
-    for (const [directory, filename] of [
-      ["dance-frames", /^\d+$/],
-      ["dance-output", /^dance\.(gif|mp4|webm)$/],
-    ] as const) {
-      const prefix = `${directory}/${runId}/`;
-      let cursor: string | undefined;
-      do {
-        const page = await list({ cursor, prefix });
-        for (const blob of page.blobs) {
-          if (
-            blob.pathname.startsWith(prefix) &&
-            filename.test(blob.pathname.slice(prefix.length))
-          )
-            urls.push(blob.url);
-        }
-        cursor = page.cursor;
-      } while (cursor);
-    }
-    if (!urls.length) return "No generated files remain for this run.";
-    await del(urls);
+    const deleted = await deleteGeneratedBlobs(
+      runId,
+      isPrivateBlobUrl(run.attributes.imageUrl),
+    );
+    if (!deleted) return "No generated files remain for this run.";
     return "Generated files deleted. The original upload and run history were kept.";
   } catch (error) {
     if (WorkflowRunNotFoundError.is(error)) return "Workflow run not found.";

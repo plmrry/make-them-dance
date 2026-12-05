@@ -9,7 +9,9 @@ import {
   getWritable,
 } from "workflow";
 import { continueHook, getContinueHookToken } from "./continue-hook";
+import { isPrivateBlobUrl } from "./dance-media-url";
 import debug from "./debug";
+import { getPrivateBlobOptions } from "./private-blob";
 
 const formatImageNumber = format("d");
 export const danceSandbox = {
@@ -241,7 +243,12 @@ async function logStep(
 }
 
 async function fetchImage(imageUrl: string): Promise<DanceImage> {
-  const result = await get(imageUrl, { access: "public" });
+  const result = await get(
+    imageUrl,
+    isPrivateBlobUrl(imageUrl)
+      ? await getPrivateBlobOptions()
+      : { access: "public" },
+  );
   if (result?.statusCode !== 200) {
     throw new Error("Could not read the image from Blob.");
   }
@@ -254,7 +261,7 @@ async function fetchImage(imageUrl: string): Promise<DanceImage> {
 
 async function findArtifactUrl(pathname: string) {
   try {
-    return (await head(pathname)).url;
+    return (await head(pathname, await getPrivateBlobOptions())).url;
   } catch (error) {
     if (error instanceof BlobNotFoundError) return undefined;
     throw error;
@@ -267,7 +274,12 @@ async function saveArtifact(
   contentType: string,
 ) {
   try {
-    return (await put(pathname, data, { access: "public", contentType })).url;
+    return (
+      await put(pathname, data, {
+        ...(await getPrivateBlobOptions()),
+        contentType,
+      })
+    ).url;
   } catch (error) {
     const existingUrl = await findArtifactUrl(pathname).catch(() => undefined);
     if (existingUrl) return existingUrl;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getDanceMediaUrl } from "../dance-media-url";
 import { formatRelativeTime } from "../format-relative-time";
 import { getPreviousRuns } from "../get-previous-runs";
 import { AdminPastRunPreview } from "./admin-past-run-preview";
@@ -31,7 +32,10 @@ export async function AdminPastRunList(props: { currentRunId?: string }) {
             key={runId}
             prefetch={false}
           >
-            <AdminPastRunPreview key={gifUrl} url={gifUrl} />
+            <AdminPastRunPreview
+              key={gifUrl}
+              url={gifUrl && getDanceMediaUrl(gifUrl)}
+            />
             <span className="grid min-w-0 gap-0.5">
               <span className="truncate">{runId}</span>
               <span className="text-xs text-muted-foreground">

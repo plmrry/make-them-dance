@@ -1,4 +1,4 @@
-import { copy } from "@vercel/blob";
+import { copy, get, put } from "@vercel/blob";
 import {
   createHook,
   FatalError,
@@ -8,7 +8,9 @@ import {
 import { start } from "workflow/api";
 import { getWorld } from "workflow/runtime";
 import type { WorkflowLog } from "../workflow";
+import { isPrivateBlobUrl } from "../dance-media-url";
 import { getRunGifUrl } from "../get-run-gif-url";
+import { getPrivateBlobOptions } from "../private-blob";
 import { deleteDataWorkflow } from "./delete-data-workflow";
 
 export function getSubmitToGalleryHookToken(submissionKey: string) {
@@ -62,12 +64,19 @@ async function copyGifToPublicGallery(gifUrl?: string) {
   if (!sourceGif)
     throw new FatalError("The submitted dance GIF is unavailable.");
 
-  const blob = await copy(sourceGif, `public-gallery/${sourceRunId}.gif`, {
+  const pathname = `public-gallery/${sourceRunId}.gif`;
+  const options = {
     access: "public",
     allowOverwrite: true,
     contentType: "image/gif",
-  });
-  return blob.url;
+  } as const;
+  if (isPrivateBlobUrl(sourceGif)) {
+    const gif = await get(sourceGif, await getPrivateBlobOptions());
+    if (gif?.statusCode !== 200)
+      throw new FatalError("The submitted dance GIF is unavailable.");
+    return (await put(pathname, gif.stream, options)).url;
+  }
+  return (await copy(sourceGif, pathname, options)).url;
 }
 
 async function writeSubmissionLog() {

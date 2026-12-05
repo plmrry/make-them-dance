@@ -1,12 +1,18 @@
 import type { NextRequest } from "next/server";
 import { getRun } from "workflow/api";
 import type { WorkflowOutput } from "#/app/(main)/workflow";
+import { getVisibleDanceRun } from "#/app/(main)/get-visible-dance-run";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ runId: string }> },
 ) {
   const { runId } = await params;
+  if (!(await getVisibleDanceRun(runId)))
+    return new Response(null, {
+      headers: { "Cache-Control": "private, no-store" },
+      status: 404,
+    });
   const run = getRun(runId);
   const readable = run.getReadable<string | WorkflowOutput>({
     namespace: "output",
@@ -24,7 +30,7 @@ export async function GET(
 
   return new Response(body, {
     headers: {
-      "Cache-Control": "no-cache",
+      "Cache-Control": "private, no-store",
       "Content-Type": "text/plain; charset=utf-8",
       "X-Workflow-Run-Id": run.runId,
     },

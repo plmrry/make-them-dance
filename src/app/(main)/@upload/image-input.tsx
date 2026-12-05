@@ -7,7 +7,7 @@ import { prepareImageUploadAction, startWorkflowAction } from "./actions";
 async function uploadImage(image: File) {
   const pathname = await prepareImageUploadAction();
   await uploadPresigned(pathname, image, {
-    access: "public",
+    access: "private",
     contentType: image.type,
     handleUploadUrl: "/image/upload",
   });

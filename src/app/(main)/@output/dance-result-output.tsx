@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { WorkflowOutput } from "../workflow";
+import { getDanceMediaUrl } from "../dance-media-url";
 import { useConsumeLogs } from "../use-consume-logs";
 
 const outputFormats = [
@@ -32,7 +33,10 @@ function getOutputFiles(messages: readonly (string | WorkflowOutput)[]) {
     if (!format) continue;
 
     downloadUrl.searchParams.set("download", "1");
-    files[format.extension] = { downloadUrl: downloadUrl.toString(), url };
+    files[format.extension] = {
+      downloadUrl: getDanceMediaUrl(downloadUrl.href),
+      url: getDanceMediaUrl(url),
+    };
   }
   return files;
 }

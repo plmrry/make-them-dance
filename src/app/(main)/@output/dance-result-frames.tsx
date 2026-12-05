@@ -4,6 +4,7 @@ import * as d3 from "d3";
 import Image from "next/image";
 import React from "react";
 import type { WorkflowFrame } from "../workflow";
+import { getDanceMediaUrl } from "../dance-media-url";
 import { useConsumeLogs } from "../use-consume-logs";
 
 const frameCount = 16;
@@ -27,7 +28,7 @@ function getFrames(records: readonly (null | WorkflowFrame)[]) {
       continue;
     }
 
-    frames[frameNumber - 1] = message;
+    frames[frameNumber - 1] = getDanceMediaUrl(message);
   }
   return frames;
 }

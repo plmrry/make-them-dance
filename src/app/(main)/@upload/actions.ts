@@ -5,6 +5,7 @@ import { head } from "@vercel/blob";
 import { redirect } from "next/navigation";
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
 import { getContinueHookToken } from "../continue-hook";
+import { getPrivateBlobOptions } from "../private-blob";
 import { getRunOwnerHash } from "../run-owner";
 import { makeThemDanceWorkflow } from "../workflow";
 import { getRunAttributes } from "./get-run-attributes";
@@ -27,7 +28,7 @@ export async function startWorkflowAction(pathname: string) {
   )
     throw new Error("Invalid image upload.");
 
-  const { url: imageUrl } = await head(pathname);
+  const { url: imageUrl } = await head(pathname, await getPrivateBlobOptions());
   const imageId = crypto.hash("sha1", imageUrl);
   const run = await start(makeThemDanceWorkflow, [{ imageId, imageUrl }], {
     attributes: {
@@ -66,6 +67,7 @@ export async function cancelWorkflowAction(runId?: string) {
   if (!runId) return;
 
   try {
+    if (!(await getRunAttributes({ runId }))) return;
     const run = getRun(runId);
     await run.cancel({ cancelReason: "Image consent declined." });
   } catch {}

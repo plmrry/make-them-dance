@@ -4,6 +4,9 @@ import { FatalError, getWritable, RetryableError } from "workflow";
 import { getRun } from "workflow/api";
 import { getWorld } from "workflow/runtime";
 import type { WorkflowLog, WorkflowLogCategory } from "../workflow";
+import { isPrivateBlobUrl } from "../dance-media-url";
+import { deleteGeneratedBlobs } from "../delete-generated-blobs";
+import { getPrivateBlobOptions } from "../private-blob";
 import { danceSandbox, getRunImageDirectory } from "../workflow";
 
 export async function deleteDataWorkflow(runId: string) {
@@ -13,7 +16,16 @@ export async function deleteDataWorkflow(runId: string) {
     await writeDeleteDataLog("Sandbox", "Deleting sandbox images.");
     await deleteSandboxImages(runId);
     await writeDeleteDataLog("Step", "Deleting the uploaded image.");
-    await deleteUploadedImage(runId);
+    const privateUpload = await deleteUploadedImage(runId);
+    if (privateUpload) {
+      await writeDeleteDataLog("Step", "Deleting private frames and outputs.");
+      await deletePrivateGeneratedFiles(runId);
+    }
+    await writeDeleteDataLog(
+      "Step",
+      "Removing the GIF from the public gallery.",
+    );
+    await deletePublicGalleryGif(runId);
     await writeDeleteDataLog("Workflow", "Deleting workflow data.");
     await deleteWorkflowData(runId);
     await writeDeleteDataLog("Workflow", "Your data has been deleted.");
@@ -63,18 +75,35 @@ async function deleteUploadedImage(runId: string) {
   const imageUrl = run.attributes?.imageUrl;
   if (typeof imageUrl !== "string") return;
 
+  const privateUpload = isPrivateBlobUrl(imageUrl);
   const image = URL.parse(imageUrl);
   if (
     image?.protocol !== "https:" ||
-    !image.hostname.endsWith(".public.blob.vercel-storage.com")
+    (!privateUpload &&
+      !image.hostname.endsWith(".public.blob.vercel-storage.com"))
   )
     throw new FatalError("The uploaded image does not have a valid Blob URL.");
 
   try {
-    await del(image.href);
+    await del(
+      image.href,
+      privateUpload ? await getPrivateBlobOptions() : undefined,
+    );
   } catch (error) {
     if (!(error instanceof BlobNotFoundError)) throw error;
   }
+  return privateUpload;
+}
+
+async function deletePrivateGeneratedFiles(runId: string) {
+  "use step";
+  await deleteGeneratedBlobs(runId, true);
+}
+
+async function deletePublicGalleryGif(runId: string) {
+  "use step";
+
+  await del(`public-gallery/${runId}.gif`);
 }
 
 async function deleteWorkflowData(runId: string) {
