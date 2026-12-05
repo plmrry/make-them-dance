@@ -1,15 +1,20 @@
-import type { HandleUploadBody } from "@vercel/blob/client";
+import type { HandleUploadPresignedBody } from "@vercel/blob/client";
 import type { NextRequest } from "next/server";
-import { handleUpload } from "@vercel/blob/client";
+import { issueSignedToken } from "@vercel/blob";
+import { handleUploadPresigned } from "@vercel/blob/client";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as HandleUploadBody;
-    const result = await handleUpload({
+    const body = (await request.json()) as HandleUploadPresignedBody;
+    const result = await handleUploadPresigned({
       body,
-      onBeforeGenerateToken: async () => ({
-        addRandomSuffix: true,
-        allowedContentTypes: ["image/*"],
+      getSignedToken: async (pathname) => ({
+        token: await issueSignedToken({ operations: ["put"], pathname }),
+        urlOptions: {
+          addRandomSuffix: true,
+          allowedContentTypes: ["image/*"],
+          allowOverwrite: false,
+        },
       }),
       request,
     });
@@ -26,3 +31,4 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+export type POST = typeof POST;

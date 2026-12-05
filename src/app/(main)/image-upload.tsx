@@ -11,10 +11,15 @@ import { useOriginalImageUrl } from "./use-original-image-url";
 
 export function ImageUpload() {
   const router = useRouter();
+
   const [selectedFile, setSelectedFile] = React.useState<File>();
+
   const [consentOpen, setConsentOpen] = React.useState(false);
+
   const params = useParams<{ runId?: string }>();
+
   const [runId, setRunId] = React.useState(params.runId);
+
   const [isPending, startTransition] = React.useTransition();
 
   const originalImageUrl = useOriginalImageUrl(params.runId);
@@ -35,12 +40,6 @@ export function ImageUpload() {
         src={imageSrc ?? BlankImage}
         unoptimized
       />
-      <span
-        className="pointer-events-none text-center text-7xl [grid-area:upload]"
-        hidden={Boolean(imageSrc)}
-      >
-        Upload
-      </span>
       <input
         accept="image/*"
         className="text-transparent [grid-area:upload]"
@@ -53,6 +52,7 @@ export function ImageUpload() {
             const { url } = await uploadImage(file);
             const runId = await startWorkflowAction(url);
             setRunId(runId);
+            setSelectedFile(file);
             setConsentOpen(true);
           });
         }}
