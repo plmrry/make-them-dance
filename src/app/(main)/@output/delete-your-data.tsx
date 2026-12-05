@@ -4,6 +4,7 @@ import { Button } from "@base-ui/react/button";
 import React from "react";
 import type { WorkflowLog } from "../workflow";
 import { useConsumeLogs } from "../use-consume-logs";
+import { useFormattedWorkflowLogs } from "../use-formatted-workflow-logs";
 import { deleteYourDataAction } from "./actions";
 
 const emptyLogs: readonly WorkflowLog[] = [];
@@ -50,9 +51,10 @@ export function DeleteYourData(props: { runId?: string }) {
   });
   const activeStream = stream.runId === deletionRunId ? stream : undefined;
   const deleting = pending || Boolean(deletionRunId && !activeStream?.done);
-  const logText = activeStream?.value
-    .map(([, category, message]) => `${category}: ${message}`)
-    .join("\n");
+  const logText = useFormattedWorkflowLogs({
+    logs: activeStream?.value ?? emptyLogs,
+    runId: deletionRunId,
+  });
 
   return (
     <section
@@ -86,7 +88,7 @@ export function DeleteYourData(props: { runId?: string }) {
         {deleting ? "Deleting data…" : confirming ? "Are you sure?" : "Delete"}
       </Button>
       <pre
-        className="min-h-24 min-w-0 rounded-xl p-3 text-sm whitespace-pre-wrap outline outline-muted-foreground/50"
+        className="min-h-24 min-w-0 rounded-xl p-3 font-mono text-sm whitespace-pre-wrap outline outline-muted-foreground/50"
         inert
       >
         {logText ||

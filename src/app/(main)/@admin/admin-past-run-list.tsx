@@ -26,6 +26,7 @@ async function listWorkflowRuns(now: number) {
   const world = await getWorld();
   const workflowHistory: {
     createdAt: Date;
+    dataDeleted: boolean;
     gifUrl?: string;
     runId: string;
     status: WorkflowRun["status"];
@@ -38,20 +39,25 @@ async function listWorkflowRuns(now: number) {
       resolveData: "all",
       workflowName: workflowId,
     });
-    const promises = page.data.map((run) => {
-      if (
-        run.status === "completed" &&
-        run.output != null &&
-        (!run.expiredAt || run.expiredAt.getTime() > now)
-      ) {
-        return getGifUrl(run.runId);
-      }
-    });
-    const settled = await Promise.allSettled(promises);
-    for (const [index, result] of settled.entries()) {
-      const { createdAt, runId, status } = page.data[index];
+    const runs = page.data.map((run) => ({
+      dataDeleted:
+        run.expiredAt !== undefined && run.expiredAt.getTime() <= now,
+      run,
+    }));
+    const promises = Promise.allSettled(
+      runs.map(async ({ dataDeleted, run }) => {
+        if (run.status === "completed" && run.output != null && !dataDeleted)
+          return getGifUrl(run.runId);
+      }),
+    );
+    for (const [index, result] of (await promises).entries()) {
+      const {
+        dataDeleted,
+        run: { createdAt, runId, status },
+      } = runs[index];
       workflowHistory.push({
         createdAt,
+        dataDeleted,
         gifUrl: result.status === "fulfilled" ? result.value : undefined,
         runId,
         status,
@@ -86,7 +92,7 @@ export async function AdminPastRunList(props: { currentRunId?: string }) {
 
   return (
     <div className="grid w-full gap-1">
-      {history.map(({ createdAt, gifUrl, runId, status }) => {
+      {history.map(({ createdAt, dataDeleted, gifUrl, runId, status }) => {
         const isCurrent = runId === props.currentRunId;
         return (
           <Link
@@ -99,8 +105,9 @@ export async function AdminPastRunList(props: { currentRunId?: string }) {
             <AdminPastRunPreview key={gifUrl} url={gifUrl} />
             <span className="grid min-w-0 gap-0.5">
               <span className="truncate">{runId}</span>
-              <span className="text-xs text-muted-foreground capitalize">
-                {status}
+              <span className="text-xs text-muted-foreground">
+                <span className="capitalize">{status}</span>
+                {dataDeleted && " · Data deleted"}
               </span>
             </span>
             <time className="text-end" dateTime={createdAt.toISOString()}>

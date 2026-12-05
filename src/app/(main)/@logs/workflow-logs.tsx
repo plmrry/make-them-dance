@@ -1,14 +1,11 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import * as d3 from "d3";
 import React from "react";
 import type { WorkflowLog } from "../workflow";
-import { formatRelativeTime } from "../format-relative-time";
 import { useConsumeLogs } from "../use-consume-logs";
+import { useFormattedWorkflowLogs } from "../use-formatted-workflow-logs";
 
-const second = 1_000;
-const minimumTimeWidth = 10;
 const emptyLogs: readonly WorkflowLog[] = [];
 
 export function WorkflowLogs(props: { fallback?: boolean; runId?: string }) {
@@ -21,36 +18,9 @@ export function WorkflowLogs(props: { fallback?: boolean; runId?: string }) {
     path: props.runId ? `/run/${props.runId}/logs` : undefined,
     setState,
   });
-  const [now, setNow] = React.useState(Date.now);
-  const refreshTime = React.useCallback(() => setNow(Date.now()), []);
-  const timedLogs = logs.map(([timestamp, category, message], offset) => ({
-    category,
-    message,
-    offset,
-    time: formatRelativeTime(Date.parse(timestamp), now),
-  }));
-  const timeWidth =
-    d3.max([
-      minimumTimeWidth,
-      d3.max(timedLogs, (log) => log.time.length) ?? 0,
-    ]) ?? minimumTimeWidth;
   const content =
-    timedLogs
-      .toReversed()
-      .map(({ category, message, offset, time }) => {
-        const index = String(offset).padStart(3);
-        const categoryLabel = `${category}:`.padStart(9);
-        return `[${index}] ${time.padStart(timeWidth)}: ${categoryLabel} ${message}`;
-      })
-      .join("\n") || "No logs yet";
+    useFormattedWorkflowLogs({ logs, runId: props.runId }) || "No logs yet";
   const empty = logs.length === 0 || undefined;
-
-  React.useEffect(() => {
-    if (!props.runId) return;
-
-    const timer = setInterval(refreshTime, second);
-    return () => clearInterval(timer);
-  }, [props.runId, refreshTime]);
 
   return (
     <Dialog.Root>
