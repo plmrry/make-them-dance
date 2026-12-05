@@ -1,3 +1,4 @@
+import { BlobNotFoundError, head } from "@vercel/blob";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -20,6 +21,12 @@ export async function ImageUpload(props: {
   );
 
   const imageUrl = attributes?.imageUrl;
+  const image = imageUrl
+    ? await head(imageUrl).catch((error: unknown) => {
+        if (error instanceof BlobNotFoundError) return undefined;
+        throw error;
+      })
+    : undefined;
 
   return (
     <Image
@@ -27,7 +34,7 @@ export async function ImageUpload(props: {
       className="size-[90%] rounded-md object-cover [grid-area:upload]"
       fill
       loading="eager"
-      src={imageUrl ?? BlankImage}
+      src={image?.url ?? BlankImage}
       unoptimized
     />
   );

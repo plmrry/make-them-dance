@@ -12,11 +12,11 @@ export async function deleteDataWorkflow(runId: string) {
   try {
     await writeDeleteDataLog("Sandbox", "Deleting sandbox images.");
     await deleteSandboxImages(runId);
-    await writeDeleteDataLog("Step", "Deleting the uploaded image from Blob.");
+    await writeDeleteDataLog("Step", "Deleting the uploaded image.");
     await deleteUploadedImage(runId);
     await writeDeleteDataLog("Workflow", "Deleting workflow data.");
     await deleteWorkflowData(runId);
-    await writeDeleteDataLog("Workflow", "Deletion complete.");
+    await writeDeleteDataLog("Workflow", "Your data has been deleted.");
   } catch (error) {
     await writeDeleteDataLog(
       "Workflow",

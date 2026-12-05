@@ -12,6 +12,25 @@ export function DeleteYourData(props: { runId?: string }) {
   const [submission, action, pending] = React.useActionState<
     Awaited<ReturnType<typeof deleteYourDataAction>>
   >(deleteYourDataAction.bind(null, props.runId), {});
+  const [confirmingRunId, setConfirmingRunId] = React.useState<string>();
+  const confirming =
+    confirmingRunId !== undefined && confirmingRunId === props.runId;
+  const buttonRef = React.useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    if (!confirming) return;
+
+    function resetOnOutsideClick(event: MouseEvent) {
+      const button = buttonRef.current;
+      if (button && !event.composedPath().includes(button))
+        setConfirmingRunId(undefined);
+    }
+
+    document.addEventListener("click", resetOnOutsideClick, true);
+    return () =>
+      document.removeEventListener("click", resetOnOutsideClick, true);
+  }, [confirming]);
+
   const [stream, setStream] = React.useState<{
     done: boolean;
     runId?: string;
@@ -36,27 +55,35 @@ export function DeleteYourData(props: { runId?: string }) {
     .join("\n");
 
   return (
-    <form
-      action={action}
+    <section
+      aria-labelledby="delete-your-data-heading"
       className="grid w-full gap-3"
-      onSubmit={(event) => {
-        if (
-          !window.confirm(
-            "Permanently delete this run’s uploaded image, sandbox images, and workflow data?",
-          )
-        ) {
-          event.preventDefault();
-        }
-      }}
     >
-      <h2 className="text-center text-3xl font-semibold">Delete Your Data</h2>
+      <h2
+        className="text-center text-3xl font-semibold"
+        id="delete-your-data-heading"
+      >
+        Delete Your Data
+      </h2>
       <Button
-        className="w-full rounded-xl py-4 outline outline-muted-foreground not-inert:enabled:cursor-pointer disabled:opacity-30 inert:opacity-30"
+        className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 not-inert:enabled:cursor-pointer disabled:opacity-30 inert:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
+        data-confirming={confirming || undefined}
         disabled={deleting}
         inert={!props.runId}
-        type="submit"
+        onClick={() => {
+          if (!props.runId || deleting) return;
+          if (!confirming) {
+            setConfirmingRunId(props.runId);
+            return;
+          }
+
+          setConfirmingRunId(undefined);
+          React.startTransition(action);
+        }}
+        ref={buttonRef}
+        type="button"
       >
-        {deleting ? "Deleting data…" : "Delete"}
+        {deleting ? "Deleting data…" : confirming ? "Are you sure?" : "Delete"}
       </Button>
       <pre
         className="min-h-24 min-w-0 rounded-xl p-3 text-sm whitespace-pre-wrap outline outline-muted-foreground/50"
@@ -68,7 +95,7 @@ export function DeleteYourData(props: { runId?: string }) {
       <p className="text-center text-sm empty:hidden" role="status">
         {submission.message}
       </p>
-    </form>
+    </section>
   );
 }
 export type DeleteYourData = typeof DeleteYourData;
