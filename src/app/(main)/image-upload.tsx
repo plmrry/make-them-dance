@@ -1,63 +1,29 @@
-"use client";
-
 import Image from "next/image";
-import React from "react";
-import { startWorkflowAction } from "./actions";
+import { getWorld } from "workflow/runtime";
 import BlankImage from "./blank-image.png";
-import { uploadImage } from "./upload-image";
-import { useOriginalImageUrl } from "./use-original-image-url";
 
-export function ImageUpload({
-  params: paramsPromise,
-}: {
+export async function ImageUpload(props: {
   params?: Promise<{ etag?: string; runId?: string }>;
 }) {
-  const [selectedFile, setSelectedFile] = React.useState<File>();
+  const params = await props.params;
 
-  const params = paramsPromise ? React.use(paramsPromise) : {};
+  const world = await getWorld();
 
-  const etag = params?.etag;
-  const runId = params?.runId;
+  const run = params?.runId
+    ? await world.runs.get(params.runId, { resolveData: "none" })
+    : undefined;
 
-  const [isPending, startTransition] = React.useTransition();
-
-  const originalImageUrl = useOriginalImageUrl(runId) as string;
-
-  const imageSrc = runId
-    ? originalImageUrl
-    : selectedFile
-      ? URL.createObjectURL(selectedFile)
-      : BlankImage;
+  const imageUrl = run?.attributes?.imageUrl;
 
   return (
-    <>
-      <Image
-        alt="Image of person who we will make dance."
-        className="size-[90%] rounded-md object-cover [grid-area:upload]"
-        fill
-        loading="eager"
-        src={imageSrc}
-        unoptimized
-      />
-      <input
-        accept="image/*"
-        className="text-transparent [grid-area:upload]"
-        disabled={Boolean(runId) || isPending}
-        name="image"
-        onChange={(event) => {
-          const currentTarget = event.currentTarget;
-          const file = currentTarget?.files?.[0];
-          if (!file) return;
-          startTransition(async () => {
-            setSelectedFile(file);
-            currentTarget.value = "";
-            const putBlobResult = await uploadImage(file);
-            await startWorkflowAction(putBlobResult);
-          });
-        }}
-        required
-        type="file"
-      />
-    </>
+    <Image
+      alt="Image of person who we will make dance."
+      className="size-[90%] rounded-md object-cover [grid-area:upload]"
+      fill
+      loading="eager"
+      src={imageUrl ?? BlankImage}
+      unoptimized
+    />
   );
 }
+export type ImageUpload = typeof ImageUpload;
