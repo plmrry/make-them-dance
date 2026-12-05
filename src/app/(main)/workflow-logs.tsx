@@ -5,12 +5,22 @@ import * as d3 from "d3";
 import React from "react";
 import type { WorkflowLog } from "./workflow";
 import { formatRelativeTime } from "./format-relative-time";
+import { useConsumeLogs } from "./use-consume-logs";
 
 const second = 1_000;
 const minimumTimeWidth = 10;
+const emptyLogs: readonly WorkflowLog[] = [];
 
 export function WorkflowLogs(props: { runId?: string }) {
-  const [logs, setLogs] = React.useState<WorkflowLog[]>([]);
+  const [{ value: logs }, setState] = React.useState({
+    done: false,
+    value: emptyLogs,
+  });
+  useConsumeLogs({
+    initialValue: emptyLogs,
+    path: props.runId ? `/run/${props.runId}/logs` : undefined,
+    setState,
+  });
   const [now, setNow] = React.useState(Date.now);
   const refreshTime = React.useCallback(() => setNow(Date.now()), []);
   const timedLogs = logs.map(([timestamp, category, message], offset) => ({
@@ -35,48 +45,12 @@ export function WorkflowLogs(props: { runId?: string }) {
       .join("\n") || "No logs yet";
   const empty = logs.length === 0 || undefined;
 
-  const start = React.useCallback(async function start(signal: AbortSignal) {
-    const response = await fetch(`/run/${props.runId}/logs`);
-
-    const body = response.body;
-
-    if (!body) return;
-
-    const piped = body.pipeThrough(
-      new TextDecoderStream("utf-8", {
-        fatal: true,
-      }),
-    );
-
-    let pending = "";
-    const appendLines = (lines: string[]) => {
-      const entries = lines
-        .filter((line) => line.trim())
-        .map((line) => JSON.parse(line) as WorkflowLog);
-      if (entries.length) setLogs((current) => [...current, ...entries]);
-    };
-
-    for await (const chunk of piped) {
-      if (signal.aborted) return;
-
-      const lines = (pending + chunk).split("\n");
-      pending = lines.pop() ?? "";
-      appendLines(lines);
-    }
-    if (!signal.aborted) appendLines([pending]);
-  }, [props.runId]);
-
   React.useEffect(() => {
     if (!props.runId) return;
 
-    const controller = new AbortController();
-    void start(controller.signal).catch(() => {});
     const timer = setInterval(refreshTime, second);
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
-  }, [props.runId, refreshTime, start]);
+    return () => clearInterval(timer);
+  }, [props.runId, refreshTime]);
 
   return (
     <Dialog.Root>

@@ -2,8 +2,8 @@
 
 import * as d3 from "d3";
 import Image from "next/image";
-import { frameCount } from "./use-frame-progress";
 
+export const frameCount = 16;
 const frameIndices = d3.range(frameCount);
 
 export function FrameGrid(props: {

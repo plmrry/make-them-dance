@@ -45,7 +45,7 @@ export default async function Page(
                 <h2 className="text-center text-3xl font-semibold">Logs</h2>
                 <WorkflowLogs key={params.runId} runId={params.runId} />
               </div>
-              <DanceResults runId={params.runId} />
+              <DanceResults key={params.runId} runId={params.runId} />
             </>
           ))}
         </React.Suspense>
