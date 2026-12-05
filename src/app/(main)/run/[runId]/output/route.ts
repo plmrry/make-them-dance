@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { getRun } from "workflow/api";
+import type { WorkflowOutput } from "#/app/(main)/workflow";
 
 export async function GET(
   request: NextRequest,
@@ -7,12 +8,14 @@ export async function GET(
 ) {
   const { runId } = await params;
   const run = getRun(runId);
-  const readable = run.getReadable<string>({ namespace: "output" });
+  const readable = run.getReadable<string | WorkflowOutput>({
+    namespace: "output",
+  });
   const body = readable
     .pipeThrough(
-      new TransformStream<string, string>({
-        transform(url, controller) {
-          controller.enqueue(`${JSON.stringify(url)}\n`);
+      new TransformStream<string | WorkflowOutput, string>({
+        transform(message, controller) {
+          controller.enqueue(`${JSON.stringify(message)}\n`);
         },
       }),
       { signal: request.signal },

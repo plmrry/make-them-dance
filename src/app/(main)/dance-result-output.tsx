@@ -1,20 +1,73 @@
 "use client";
 
 import React from "react";
-import { OutputVideo } from "./output-video";
-import {
-  allFramesReceived,
-  useDanceResultFrameStream,
-} from "./use-dance-result-frame-stream";
+import type { WorkflowOutput } from "./workflow";
+import { useConsumeLogs } from "./use-consume-logs";
+
+const outputFormats = [
+  { extension: "gif", label: "GIF" },
+  { extension: "webm", label: "WebM" },
+  { extension: "mp4", label: "MP4" },
+] as const;
+
+type OutputFormat = (typeof outputFormats)[number]["extension"];
+type OutputFiles = Partial<
+  Record<OutputFormat, { downloadUrl: string; url: string }>
+>;
+
+function getOutputFiles(messages: readonly (string | WorkflowOutput)[]) {
+  const files: OutputFiles = {};
+  for (const message of messages) {
+    if (typeof message !== "string" && message?.type !== "file") continue;
+
+    const url = typeof message === "string" ? message : message.url;
+    if (typeof url !== "string") continue;
+
+    const downloadUrl = URL.parse(url);
+    if (!downloadUrl) continue;
+
+    const format = outputFormats.find(({ extension }) =>
+      downloadUrl.pathname.endsWith(`.${extension}`),
+    );
+    if (!format) continue;
+
+    downloadUrl.searchParams.set("download", "1");
+    files[format.extension] = { downloadUrl: downloadUrl.toString(), url };
+  }
+  return files;
+}
+
+function allOutputsReceived(messages: readonly (string | WorkflowOutput)[]) {
+  const files = getOutputFiles(messages);
+  return outputFormats.every(({ extension }) => files[extension]);
+}
+
+function useOutputProgress(runId?: string) {
+  const [initialValue] = React.useState<readonly (string | WorkflowOutput)[]>(
+    () => [],
+  );
+  const [{ done, value: messages }, setState] = React.useState({
+    done: false,
+    value: initialValue,
+  });
+  useConsumeLogs({
+    initialValue,
+    isComplete: allOutputsReceived,
+    path: runId ? `/run/${runId}/output` : undefined,
+    setState,
+  });
+
+  const files = getOutputFiles(messages);
+  const rendering =
+    messages.some(
+      (message) => typeof message === "object" && message?.type === "rendering",
+    ) || Object.keys(files).length > 0;
+  return { done, files, rendering };
+}
 
 export function DanceResultOutput(props: { runId?: string }) {
-  const [framesComplete, setFramesComplete] = React.useState(false);
-  const handleFrames = React.useCallback<
-    Parameters<useDanceResultFrameStream>[0]["setState"]
-  >((state) => {
-    if (state.done && allFramesReceived(state.value)) setFramesComplete(true);
-  }, []);
-  useDanceResultFrameStream({ runId: props.runId, setState: handleFrames });
+  const { done, files, rendering } = useOutputProgress(props.runId);
+  const pending = Boolean(props.runId) && !done;
 
   return (
     <section
@@ -24,8 +77,65 @@ export function DanceResultOutput(props: { runId?: string }) {
       <h2 className="text-center text-3xl font-semibold" id="output-heading">
         Output
       </h2>
-      <OutputVideo framesComplete={framesComplete} runId={props.runId} />
+      <OutputVideo files={files} pending={pending} rendering={rendering} />
     </section>
   );
 }
 export type DanceResultOutput = typeof DanceResultOutput;
+
+function OutputVideo(props: {
+  files: OutputFiles;
+  pending: boolean;
+  rendering: boolean;
+}) {
+  const webmUrl = props.files.webm?.url;
+
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-3">
+        {outputFormats.map(({ extension, label }) => {
+          const file = props.files[extension];
+          return (
+            <div className="grid gap-3" key={extension}>
+              <a
+                className="rounded-xl px-2 py-3 text-center text-sm outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30"
+                href={file?.url}
+                inert={!file}
+                target="_blank"
+              >
+                Open {label}
+              </a>
+              <a
+                className="rounded-xl px-2 py-3 text-center text-sm outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30 motion-safe:data-pending:animate-pulse"
+                data-pending={(props.pending && !file) || undefined}
+                download
+                href={file?.downloadUrl}
+                inert={!file}
+              >
+                Download {label}
+              </a>
+            </div>
+          );
+        })}
+      </div>
+      {webmUrl ? (
+        <video
+          aria-label="Generated dance"
+          autoPlay
+          className="aspect-square w-full border border-muted-foreground/50 object-contain"
+          loop
+          muted
+          playsInline
+          src={webmUrl}
+        />
+      ) : (
+        <div
+          aria-label="Empty output preview"
+          className="aspect-square border border-muted-foreground/50 data-pending:bg-white motion-safe:data-pending:animate-pulse"
+          data-pending={(props.pending && props.rendering) || undefined}
+          role="img"
+        />
+      )}
+    </>
+  );
+}

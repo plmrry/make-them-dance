@@ -38,6 +38,9 @@ export type WorkflowLog = [
   category: WorkflowLogCategory,
   message: string,
 ];
+export type WorkflowOutput =
+  | { type: "rendering" }
+  | { type: "file"; url: string };
 type DanceImage = { data: Uint8Array; mediaType: string };
 const outputFormats = ["gif", "mp4", "webm"] as const;
 type OutputFormat = (typeof outputFormats)[number];
@@ -93,6 +96,7 @@ export async function makeThemDanceWorkflow({
     const frameUrls = frames.successes.map(({ value }) => value);
     let outputs: DanceResult["outputs"] = { failures: [], successes: [] };
     if (frameUrls.length > 0) {
+      await startOutputStep();
       const sandbox = await prepareSandboxStep();
       const framePaths = await writeImagesToDriveStep(
         sandbox,
@@ -472,16 +476,27 @@ async function renderOutputStep(
         }
       }
 
-      const writer = getWritable<string>({ namespace: "output" }).getWriter();
-      try {
-        await writer.write(url);
-      } finally {
-        writer.releaseLock();
-      }
+      await writeOutput({ type: "file", url });
       await writeWorkflowLog("Sandbox", `${logPrefix} Uploaded.`);
       return url;
     },
   );
+}
+
+async function startOutputStep() {
+  "use step";
+  await writeOutput({ type: "rendering" });
+}
+
+async function writeOutput(message: WorkflowOutput) {
+  const writer = getWritable<WorkflowOutput>({
+    namespace: "output",
+  }).getWriter();
+  try {
+    await writer.write(message);
+  } finally {
+    writer.releaseLock();
+  }
 }
 
 function getFfmpegConfig(

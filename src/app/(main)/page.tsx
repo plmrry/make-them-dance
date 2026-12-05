@@ -49,20 +49,16 @@ export default async function Page(
         </React.Suspense>
       </div>
       <div className="grid w-full justify-items-center gap-y-10 inert:opacity-50">
-        <React.Suspense name="DanceResults">
+        <React.Suspense name="DanceResultFrames">
           {paramsPromise.then((params: { runId?: string }) => (
-            <React.Fragment key={params.runId}>
-              <DanceResultFrames runId={params.runId} />
-            </React.Fragment>
+            <DanceResultFrames runId={params.runId} />
           ))}
         </React.Suspense>
       </div>
       <div className="grid w-full justify-items-center gap-y-10 inert:opacity-50">
-        <React.Suspense name="DanceResults">
+        <React.Suspense name="DanceResultOutput">
           {paramsPromise.then((params: { runId?: string }) => (
-            <React.Fragment key={params.runId}>
-              <DanceResultOutput runId={params.runId} />
-            </React.Fragment>
+            <DanceResultOutput runId={params.runId} />
           ))}
         </React.Suspense>
       </div>
