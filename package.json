@@ -2,6 +2,15 @@
   "name": "make-them-dance",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
+  "author": {
+    "name": "Paul Murray",
+    "url": "https://github.com/plmrry"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/plmrry/make-them-dance.git"
+  },
   "type": "module",
   "imports": {
     "#/*": "./src/*"
