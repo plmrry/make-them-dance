@@ -1,6 +1,5 @@
 import Link from "next/dist/client/link";
 import React from "react";
-import { Admin } from "./admin";
 import { Consent } from "./consent";
 import { DanceResults } from "./dance-results";
 import { ImageInput } from "./image-input";
@@ -51,11 +50,6 @@ export default async function Page(
           ))}
         </React.Suspense>
       </div>
-      <React.Suspense fallback={<Admin fallback />} name="Admin">
-        {paramsPromise.then((params: { runId?: string }) => {
-          return <Admin runId={params?.runId} />;
-        })}
-      </React.Suspense>
     </>
   );
 }

@@ -2,9 +2,9 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { getRun } from "workflow/api";
 import { getWorld } from "workflow/runtime";
+import { formatRelativeTime } from "../format-relative-time";
+import { makeThemDanceWorkflow } from "../workflow";
 import { AdminPastRunPreview } from "./admin-past-run-preview";
-import { formatRelativeTime } from "./format-relative-time";
-import { makeThemDanceWorkflow } from "./workflow";
 
 const { workflowId } = makeThemDanceWorkflow as {
   workflowId: string;

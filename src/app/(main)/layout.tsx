@@ -1,4 +1,5 @@
 import Link from "next/link";
+import React from "react";
 
 export default function DanceLayout(props: LayoutProps<"/">) {
   return (
@@ -10,7 +11,7 @@ export default function DanceLayout(props: LayoutProps<"/">) {
         Make Them Dance
       </Link>
       {props.children}
-      {props.floomf}
+      <React.Suspense name="Admin">{props.admin}</React.Suspense>
     </main>
   );
 }
