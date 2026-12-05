@@ -1,5 +1,6 @@
 import { Button } from "@base-ui/react/button";
 import Image from "next/image";
+import Link from "next/link";
 import React from "react";
 import { AdminLogin } from "./admin-login";
 import { AdminPastRunList } from "./admin-past-run-list";
@@ -88,15 +89,21 @@ async function AdminGallery(props: {
   return (
     <div className="grid w-full grid-cols-3 gap-2">
       {gifs.map(({ gifUrl, runId }) => (
-        <Image
-          alt={`Dance from run ${runId}`}
-          className="h-auto w-full"
-          height={720}
+        <Link
+          className="block aspect-square"
+          href={`/run/${encodeURIComponent(runId)}`}
           key={runId}
-          src={gifUrl}
-          unoptimized
-          width={720}
-        />
+          prefetch={false}
+        >
+          <Image
+            alt={`Dance from run ${runId}`}
+            className="size-full object-cover"
+            height={720}
+            src={gifUrl}
+            unoptimized
+            width={720}
+          />
+        </Link>
       ))}
     </div>
   );
