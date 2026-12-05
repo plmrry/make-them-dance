@@ -9,7 +9,7 @@ import { formatRelativeTime } from "./format-relative-time";
 const second = 1_000;
 const minimumTimeWidth = 10;
 
-export function WorkflowLogsNew(props: { runId?: string }) {
+export function WorkflowLogs(props: { runId?: string }) {
   const [logs, setLogs] = React.useState<WorkflowLog[]>([]);
   const [now, setNow] = React.useState(Date.now);
   const refreshTime = React.useCallback(() => setNow(Date.now()), []);
@@ -36,7 +36,7 @@ export function WorkflowLogsNew(props: { runId?: string }) {
   const empty = logs.length === 0 || undefined;
 
   const start = React.useCallback(async function start(signal: AbortSignal) {
-    const response = await fetch(`/run/${props.runId}/logs-new`);
+    const response = await fetch(`/run/${props.runId}/logs`);
 
     const body = response.body;
 
@@ -114,4 +114,4 @@ export function WorkflowLogsNew(props: { runId?: string }) {
     </Dialog.Root>
   );
 }
-export type WorkflowLogsNew = typeof WorkflowLogsNew;
+export type WorkflowLogs = typeof WorkflowLogs;
