@@ -25,6 +25,14 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
         </h2>
       </section>
       <section
+        aria-labelledby="gallery-heading"
+        className="grid w-full grid-cols-1 gap-8"
+      >
+        <h3 className="text-center text-xl font-semibold" id="gallery-heading">
+          Gallery
+        </h3>
+      </section>
+      <section
         aria-labelledby="past-runs-heading"
         className="grid w-full grid-cols-1 gap-8"
       >
