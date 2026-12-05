@@ -2,9 +2,9 @@ import { Button } from "@base-ui/react/button";
 import React from "react";
 import { deleteRunDataAction, deleteWorkflowAction } from "./actions";
 import { AdminLogin } from "./admin-login";
+import { AdminPastRunList } from "./admin-past-run-list";
 import { hasAdminSession, lockAdmin, unlockAdmin } from "./admin-session";
 import { DeleteWorkflow } from "./delete-workflow";
-import { PastRunList } from "./past-run-list";
 
 export async function Admin(props: { fallback?: boolean; runId?: string }) {
   if (props.fallback) {
@@ -47,7 +47,7 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
           }
           name="Successful Workflows"
         >
-          <PastRunList currentRunId={props.runId} />
+          <AdminPastRunList currentRunId={props.runId} />
         </React.Suspense>
       </section>
       <form action={lockAdmin}>

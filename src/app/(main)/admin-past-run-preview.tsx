@@ -4,9 +4,9 @@ import { Film } from "lucide-react";
 import Image from "next/image";
 import React from "react";
 
-export function PastRunPreview({ url }: { url?: string }) {
+export function AdminPastRunPreview(props: { url?: string }) {
   const [failed, setFailed] = React.useState(false);
-  const hasPreview = Boolean(url && !failed);
+  const hasPreview = Boolean(props.url && !failed);
 
   return (
     <span
@@ -14,13 +14,13 @@ export function PastRunPreview({ url }: { url?: string }) {
       className="grid size-10 place-items-center overflow-hidden rounded-md border border-muted-foreground/30 bg-muted text-muted-foreground"
     >
       <Film className={hasPreview ? "size-4 motion-safe:hidden" : "size-4"} />
-      {url && !failed && (
+      {props.url && !failed && (
         <Image
           alt=""
           className="size-full object-cover motion-reduce:hidden"
           height={40}
           onError={() => setFailed(true)}
-          src={url}
+          src={props.url}
           unoptimized
           width={40}
         />
@@ -28,3 +28,4 @@ export function PastRunPreview({ url }: { url?: string }) {
     </span>
   );
 }
+export type AdminPastRunPreview = typeof AdminPastRunPreview;

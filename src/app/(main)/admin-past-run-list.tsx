@@ -1,19 +1,17 @@
 import { io } from "next/cache";
 import Link from "next/link";
 import { getRun } from "workflow/api";
-import { hydrateData, observabilityRevivers } from "workflow/observability";
 import { getWorld } from "workflow/runtime";
+import { AdminPastRunPreview } from "./admin-past-run-preview";
 import { formatRelativeTime } from "./format-relative-time";
-import { PastRunPreview } from "./past-run-preview";
 import { makeThemDanceWorkflow } from "./workflow";
 
 const { workflowId } = makeThemDanceWorkflow as {
   workflowId: string;
 } & typeof makeThemDanceWorkflow;
 
-async function getGifUrl(runId: string, output: unknown) {
-  let result = hydrateData(output, observabilityRevivers);
-  if (result instanceof Uint8Array) result = await getRun(runId).returnValue;
+async function getGifUrl(runId: string) {
+  const result = await getRun(runId).returnValue;
   if (
     typeof result === "object" &&
     result !== null &&
@@ -43,9 +41,9 @@ async function listCompletedRuns(now: number) {
     );
     history.push(
       ...(await Promise.all(
-        completed.map(async ({ createdAt, output, runId }) => ({
+        completed.map(async ({ createdAt, runId }) => ({
           createdAt,
-          gifUrl: await getGifUrl(runId, output).catch(() => undefined),
+          gifUrl: await getGifUrl(runId).catch(() => undefined),
           runId,
         })),
       )),
@@ -56,7 +54,7 @@ async function listCompletedRuns(now: number) {
   return history;
 }
 
-export async function PastRunList(props: { currentRunId?: string }) {
+export async function AdminPastRunList(props: { currentRunId?: string }) {
   await io();
   const now = Date.now();
   const history = await listCompletedRuns(now).catch((error) => {
@@ -91,7 +89,7 @@ export async function PastRunList(props: { currentRunId?: string }) {
             key={runId}
             prefetch={false}
           >
-            <PastRunPreview key={gifUrl} url={gifUrl} />
+            <AdminPastRunPreview key={gifUrl} url={gifUrl} />
             <span className="truncate">{runId}</span>
             <time className="text-end" dateTime={createdAt.toISOString()}>
               {formatRelativeTime(createdAt.getTime(), now)}
@@ -102,3 +100,4 @@ export async function PastRunList(props: { currentRunId?: string }) {
     </div>
   );
 }
+export type AdminPastRunList = typeof AdminPastRunList;

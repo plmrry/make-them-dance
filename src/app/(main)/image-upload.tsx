@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { connection } from "next/server";
 import BlankImage from "./blank-image.png";
-import { getImageUrlFromRunId } from "./get-image-url-from-run-id";
+import { getRunAttributes } from "./get-run-attributes";
 
 export async function ImageUpload(props: {
   params?: Promise<{ runId?: string }>;
@@ -10,7 +10,9 @@ export async function ImageUpload(props: {
 
   const params = await props.params;
 
-  const imageUrl = await getImageUrlFromRunId({ runId: params?.runId });
+  const attributes = await getRunAttributes({ runId: params?.runId });
+
+  const imageUrl = attributes?.imageUrl;
 
   return (
     <Image

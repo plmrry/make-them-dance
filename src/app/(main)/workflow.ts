@@ -116,7 +116,7 @@ export async function makeThemDanceWorkflow({
         ? `Completed with ${failureCount} failed ${failureCount === 1 ? "record" : "records"}.`
         : "Complete.",
     );
-    return { ...outputUrls, frames, outputs };
+    return { ...outputUrls, frames, imageId, imageUrl, outputs };
   } catch (error) {
     await closeLogStep().catch(() => {});
     throw error;

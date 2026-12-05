@@ -10,7 +10,7 @@ import { WorkflowLogs } from "./workflow-logs";
 export default async function Page(
   props: {
     consent?: boolean;
-  } & PageProps<"/" | "/image/[imageId]/run/[runId]">,
+  } & PageProps<"/" | "/run/[runId]" | "/run/[runId]/consent">,
 ) {
   const paramsPromise = props.params;
   return (
