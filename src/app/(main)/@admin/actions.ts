@@ -50,10 +50,10 @@ async function reviewGallerySubmission(sourceRunId: string, approved: boolean) {
     if (source.expiredAt && source.expiredAt.getTime() <= Date.now())
       return "This run’s data is no longer available.";
 
-    const { imageId } = source.attributes;
-    if (!imageId) return "Image ID not found.";
-
-    const hook = await getHookByToken(getSubmitToGalleryHookToken(imageId));
+    const imageId = source.attributes?.imageId;
+    const hook = await getHookByToken(
+      getSubmitToGalleryHookToken(imageId || sourceRunId),
+    );
     const submission = await world.runs.get(hook.runId, {
       resolveData: "none",
     });
@@ -63,7 +63,6 @@ async function reviewGallerySubmission(sourceRunId: string, approved: boolean) {
     if (
       submission.workflowName !== submissionWorkflowId ||
       submission.attributes.sourceRunId !== sourceRunId ||
-      submission.attributes.imageId !== imageId ||
       (submission.status !== "pending" && submission.status !== "running")
     )
       return "Pending gallery submission not found.";

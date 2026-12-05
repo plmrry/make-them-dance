@@ -30,10 +30,10 @@ export async function getPendingGallerySubmissionRunIds() {
         const sourceRunIds = await Promise.all(
           page.data.map(async (run) => {
             const { imageId, sourceRunId } = run.attributes;
-            if (!imageId || !sourceRunId) return;
+            if (!sourceRunId) return;
 
             const hook = await world.hooks
-              .getByToken(getSubmitToGalleryHookToken(imageId), {
+              .getByToken(getSubmitToGalleryHookToken(imageId || sourceRunId), {
                 resolveData: "none",
               })
               .catch((error: unknown) => {

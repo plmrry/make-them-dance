@@ -24,9 +24,18 @@ export function Gallery(props: {
       aria-labelledby={headingId}
       className="grid w-full grid-cols-1 gap-8"
     >
-      <Heading className="text-center text-xl font-semibold" id={headingId}>
-        {props.heading ?? heading}
-      </Heading>
+      <header className="grid gap-1 text-center">
+        <Heading className="text-xl font-semibold" id={headingId}>
+          {props.heading ?? heading}
+        </Heading>
+        {!props.admin && (
+          <p className="text-sm">
+            {props.publicGallery
+              ? "Moderated submissions."
+              : "Can be deleted at any time by anyone."}
+          </p>
+        )}
+      </header>
       <React.Suspense name={heading}>
         {props.publicGallery ? (
           <PublicGalleryGrid />

@@ -6,6 +6,7 @@ import { getWorld } from "workflow/runtime";
 import { hasAdminSession } from "../@admin/admin-session";
 import { isImageUploadPath } from "../@upload/image-upload-path";
 import debug from "../debug";
+import { getRunGifUrl } from "../get-run-gif-url";
 import { getRunOwnerHash } from "../run-owner";
 import { makeThemDanceWorkflow } from "../workflow";
 import { deleteDataWorkflow } from "./delete-data-workflow";
@@ -95,18 +96,23 @@ export async function submitToGalleryAction(
     if (run.expiredAt && run.expiredAt.getTime() <= Date.now())
       return { message: "This run’s data is no longer available." };
 
-    const imageId = run.attributes?.imageId;
-    if (typeof imageId !== "string" || !imageId)
-      return { message: "Image ID not found." };
+    const gifUrl = await getRunGifUrl(runId);
+    if (!gifUrl) return { message: "This dance has no GIF to submit." };
 
-    const metadata = { imageId, sourceRunId: runId };
-    const submission = await start(submitToGalleryWorkflow, [imageId], {
-      attributes: metadata,
-      hook: {
-        metadata,
-        token: getSubmitToGalleryHookToken(imageId),
+    const imageId = run.attributes?.imageId;
+    const submissionKey = imageId || runId;
+    const metadata = { ...(imageId && { imageId }), sourceRunId: runId };
+    const submission = await start(
+      submitToGalleryWorkflow,
+      [submissionKey, gifUrl],
+      {
+        attributes: metadata,
+        hook: {
+          metadata,
+          token: getSubmitToGalleryHookToken(submissionKey),
+        },
       },
-    });
+    );
     return { runId: submission.runId };
   } catch (error) {
     if (WorkflowRunNotFoundError.is(error))

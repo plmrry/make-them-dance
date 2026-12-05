@@ -1,24 +1,13 @@
 import type { WorkflowRun } from "workflow/api";
 import { io } from "next/cache";
 import React from "react";
-import { getRun } from "workflow/api";
 import { getWorld } from "workflow/runtime";
+import { getRunGifUrl } from "./get-run-gif-url";
 import { makeThemDanceWorkflow } from "./workflow";
 
 const { workflowId } = makeThemDanceWorkflow as {
   workflowId: string;
 } & typeof makeThemDanceWorkflow;
-
-async function getGifUrl(runId: string) {
-  const result = await getRun(runId).returnValue;
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "gif" in result &&
-    typeof result.gif === "string"
-  )
-    return result.gif;
-}
 
 async function listWorkflowRuns(now: number) {
   const world = await getWorld();
@@ -45,7 +34,7 @@ async function listWorkflowRuns(now: number) {
     const promises = Promise.allSettled(
       runs.map(async ({ dataDeleted, run }) => {
         if (run.status === "completed" && run.output != null && !dataDeleted)
-          return getGifUrl(run.runId);
+          return getRunGifUrl(run.runId);
       }),
     );
     for (const [index, result] of (await promises).entries()) {
