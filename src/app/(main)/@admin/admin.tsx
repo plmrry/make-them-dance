@@ -33,12 +33,12 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
         aria-labelledby="past-runs-heading"
         className="grid w-full grid-cols-1 gap-8"
       >
-        <h2
-          className="text-center text-3xl font-semibold"
+        <h3
+          className="text-center text-xl font-semibold"
           id="past-runs-heading"
         >
-          Successful Workflows
-        </h2>
+          Previous Runs
+        </h3>
         <React.Suspense
           fallback={
             <p className="text-center text-muted-foreground">
