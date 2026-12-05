@@ -1,10 +1,8 @@
 import { Button } from "@base-ui/react/button";
 import React from "react";
-import { deleteRunDataAction, deleteWorkflowAction } from "./actions";
 import { AdminLogin } from "./admin-login";
 import { AdminPastRunList } from "./admin-past-run-list";
 import { hasAdminSession, lockAdmin, unlockAdmin } from "./admin-session";
-import { DeleteWorkflow } from "./delete-workflow";
 
 export async function Admin(props: { fallback?: boolean; runId?: string }) {
   if (props.fallback) {
@@ -15,20 +13,17 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
 
   return (
     <>
-      <DeleteWorkflow
-        deleteAction={
-          props.runId ? deleteWorkflowAction.bind(null, props.runId) : undefined
-        }
-        deleteDataAction={
-          props.runId ? deleteRunDataAction.bind(null, props.runId) : undefined
-        }
-        disabledReason={
-          !props.runId
-            ? "Open a run from Previous Runs to manage it."
-            : undefined
-        }
-        key={props.runId ?? "home"}
-      />
+      <section
+        aria-labelledby="delete-workflow-heading"
+        className="grid w-full grid-cols-1 gap-8"
+      >
+        <h2
+          className="text-center text-3xl font-semibold"
+          id="delete-workflow-heading"
+        >
+          Admin
+        </h2>
+      </section>
       <section
         aria-labelledby="past-runs-heading"
         className="grid w-full grid-cols-1 gap-8"
