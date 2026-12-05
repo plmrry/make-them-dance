@@ -7,10 +7,22 @@ import React from "react";
 import type { unlockAdmin } from "./admin-session";
 
 export function AdminLogin(props: { unlockAction: unlockAdmin }) {
+  const [showLogin, setShowLogin] = React.useState(false);
   const [message, action, pending] = React.useActionState(
     props.unlockAction,
     "",
   );
+
+  if (!showLogin)
+    return (
+      <Button
+        className="cursor-pointer rounded-xl px-4 py-2 outline outline-muted-foreground"
+        onClick={() => setShowLogin(true)}
+        type="button"
+      >
+        Admin
+      </Button>
+    );
 
   return (
     <Form action={action} className="grid w-full max-w-sm gap-4">
@@ -18,14 +30,12 @@ export function AdminLogin(props: { unlockAction: unlockAdmin }) {
         <Field.Label className="sr-only">Admin Username</Field.Label>
         <Field.Control className="sr-only" type="text" />
       </Field.Root>
-      <Field.Root
-        className="grid gap-2"
-        invalid={Boolean(message)}
-        name="password"
-      >
+      <Field.Root className="grid gap-2" name="password">
         <Field.Label>Password</Field.Label>
         <Field.Control
+          aria-invalid={Boolean(message)}
           autoComplete="current-password"
+          autoFocus
           className="rounded-xl border border-muted-foreground bg-background px-4 py-2"
           maxLength={1024}
           required
@@ -46,7 +56,7 @@ export function AdminLogin(props: { unlockAction: unlockAdmin }) {
         disabled={pending}
         type="submit"
       >
-        {pending ? "Unlocking…" : "Unlock Admin"}
+        {pending ? "Logging in…" : "Login"}
       </Button>
     </Form>
   );

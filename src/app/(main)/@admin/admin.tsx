@@ -14,7 +14,7 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
     return <AdminLogin unlockAction={unlockAdmin} />;
 
   return (
-    <>
+    <div className="grid w-full justify-items-center gap-y-10 rounded-xl bg-red-800/50 p-6">
       <section
         aria-labelledby="delete-workflow-heading"
         className="grid w-full grid-cols-1 gap-8"
@@ -62,7 +62,7 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
           Close Admin
         </Button>
       </form>
-    </>
+    </div>
   );
 }
 export type Admin = typeof Admin;
