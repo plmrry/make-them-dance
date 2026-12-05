@@ -9,11 +9,7 @@ export async function streamWorkflowEvents<T>(
   request: NextRequest,
   runId: string,
   namespace: string,
-  format: (
-    entry: T,
-    run: ReturnType<typeof getRun>,
-    offset: number,
-  ) => Promise<WorkflowEventData> | WorkflowEventData,
+  format: (entry: T) => undefined | WorkflowEventData,
 ) {
   const run = getRun(runId);
   const status = await run.status;
@@ -35,12 +31,13 @@ export async function streamWorkflowEvents<T>(
     flush(controller) {
       controller.enqueue(encoder.encode("event: done\ndata: {}\n\n"));
     },
-    async transform(entry, controller) {
-      const data = await format(entry, run, offset);
+    transform(entry, controller) {
+      const index = offset++;
+      const data = format(entry);
+      if (data === undefined) return;
       controller.enqueue(
-        encoder.encode(`id: ${offset}\ndata: ${JSON.stringify(data)}\n\n`),
+        encoder.encode(`id: ${index}\ndata: ${JSON.stringify(data)}\n\n`),
       );
-      offset++;
     },
   });
 
@@ -54,3 +51,4 @@ export async function streamWorkflowEvents<T>(
     },
   );
 }
+export type streamWorkflowEvents = typeof streamWorkflowEvents;

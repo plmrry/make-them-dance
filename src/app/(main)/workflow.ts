@@ -27,8 +27,11 @@ Return one edited image.
   reasoning: "low",
 });
 
-export type WorkflowLogEntry = { message: string; timestamp: string };
-export type WorkflowFrame = { frameNumber: number } & WorkflowLogEntry;
+export type WorkflowFrame = {
+  frameNumber: number;
+  message: string;
+  timestamp: string;
+};
 export type WorkflowLogCategory = "Agent" | "Sandbox" | "Step" | "Workflow";
 export type WorkflowLog = [
   timestamp: string,

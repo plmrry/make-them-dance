@@ -26,7 +26,7 @@ function createOutputSource(runId?: string) {
       if (!runId || progress.done) return () => {};
 
       const events = new EventSource(
-        `/run/${encodeURIComponent(runId)}/output`,
+        `/run/${runId}/output`,
       );
       events.addEventListener("message", (event: MessageEvent<string>) => {
         const url: string = JSON.parse(event.data);
