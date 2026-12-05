@@ -1,22 +1,16 @@
 import Image from "next/image";
 import { connection } from "next/server";
-import { getWorld } from "workflow/runtime";
 import BlankImage from "./blank-image.png";
+import { getImageUrlFromRunId } from "./get-image-url-from-run-id";
 
 export async function ImageUpload(props: {
-  params?: Promise<{ etag?: string; runId?: string }>;
+  params?: Promise<{ runId?: string }>;
 }) {
   await connection();
 
   const params = await props.params;
 
-  const world = await getWorld();
-
-  const run = params?.runId
-    ? await world.runs.get(params.runId, { resolveData: "none" })
-    : undefined;
-
-  const imageUrl = run?.attributes?.imageUrl;
+  const imageUrl = await getImageUrlFromRunId({ runId: params?.runId });
 
   return (
     <Image

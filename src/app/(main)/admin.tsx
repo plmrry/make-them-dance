@@ -1,63 +1,10 @@
 import { Button } from "@base-ui/react/button";
-import { revalidatePath } from "next/cache";
-import { redirect, RedirectType } from "next/navigation";
 import React from "react";
-import { getRun } from "workflow/api";
-import { WorkflowRunNotFoundError } from "workflow/errors";
+import { deleteRunDataAction, deleteWorkflowAction } from "./actions";
 import { AdminLogin } from "./admin-login";
 import { hasAdminSession, lockAdmin, unlockAdmin } from "./admin-session";
-import { debug } from "./debug";
-import { deleteRunData } from "./delete-run-data";
 import { DeleteWorkflow } from "./delete-workflow";
 import { PastRunList } from "./past-run-list";
-import { makeThemDanceWorkflow } from "./workflow";
-
-function canDeleteLocalRuns() {
-  const world = process.env.WORKFLOW_TARGET_WORLD;
-  return (
-    process.env.NODE_ENV === "development" &&
-    !process.env.VERCEL_DEPLOYMENT_ID &&
-    (!world || world === "local")
-  );
-}
-
-async function deleteWorkflowAction(runId: string) {
-  "use server";
-  if (!(await hasAdminSession())) return "Unlock Admin to delete this run.";
-  if (!canDeleteLocalRuns())
-    return "Workflow deletion is only available locally.";
-
-  try {
-    const run = getRun(runId);
-    const { workflowId } = makeThemDanceWorkflow as {
-      workflowId: string;
-    } & typeof makeThemDanceWorkflow;
-    if ((await run.workflowName) !== workflowId)
-      return "Workflow run not found.";
-
-    const result = await run.delete();
-    switch (result.outcome) {
-      case "already_deleted":
-      case "deleted":
-      case "not_created":
-        break;
-      case "failed":
-        debug("Workflow deletion failed", runId, result);
-        return "Could not delete the workflow.";
-      case "not_found":
-        return "Workflow run not found.";
-      case "skipped":
-        return "Wait for this workflow to finish before deleting it.";
-    }
-  } catch (error) {
-    if (WorkflowRunNotFoundError.is(error)) return "Workflow run not found.";
-    debug("Workflow deletion failed", runId, error);
-    return "Could not delete the workflow.";
-  }
-
-  revalidatePath("/");
-  redirect("/", RedirectType.replace);
-}
 
 export async function Admin(props: { fallback?: boolean; runId?: string }) {
   if (props.fallback) {
@@ -73,7 +20,7 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
           props.runId ? deleteWorkflowAction.bind(null, props.runId) : undefined
         }
         deleteDataAction={
-          props.runId ? deleteRunData.bind(null, props.runId) : undefined
+          props.runId ? deleteRunDataAction.bind(null, props.runId) : undefined
         }
         disabledReason={
           !props.runId
