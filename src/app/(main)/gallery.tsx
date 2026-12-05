@@ -3,7 +3,10 @@ import Link from "next/link";
 import React from "react";
 import { getPreviousRuns } from "./get-previous-runs";
 
-export function Gallery(props: { admin?: boolean }) {
+export function Gallery(props: {
+  admin?: boolean;
+  legacyGalleryDateCutoff?: string;
+}) {
   const headingId = React.useId();
   const heading = props.admin ? "Admin Gallery" : "Gallery";
   const Heading = props.admin ? "h3" : "h2";
@@ -17,17 +20,21 @@ export function Gallery(props: { admin?: boolean }) {
         {heading}
       </Heading>
       <React.Suspense name={heading}>
-        <GalleryGrid />
+        <GalleryGrid legacyGalleryDateCutoff={props.legacyGalleryDateCutoff} />
       </React.Suspense>
     </section>
   );
 }
 export type Gallery = typeof Gallery;
 
-async function GalleryGrid() {
+async function GalleryGrid(props: { legacyGalleryDateCutoff?: string }) {
+  const cutoff =
+    props.legacyGalleryDateCutoff === undefined
+      ? Infinity
+      : Date.parse(props.legacyGalleryDateCutoff);
   const { history } = await getPreviousRuns();
-  const gifs = history?.flatMap(({ gifUrl, runId }) =>
-    gifUrl ? [{ gifUrl, runId }] : [],
+  const gifs = history?.flatMap(({ createdAt, gifUrl, runId }) =>
+    gifUrl && createdAt.getTime() < cutoff ? [{ gifUrl, runId }] : [],
   );
   if (!gifs?.length) return null;
 
