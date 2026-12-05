@@ -1,7 +1,9 @@
 import Image from "next/image";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { WorkflowRunNotFoundError } from "workflow/errors";
+import { getRunAttributes } from "../get-run-attributes";
 import BlankImage from "./blank-image.png";
-import { getRunAttributes } from "./get-run-attributes";
 
 export async function ImageUpload(props: {
   params?: Promise<{ runId?: string }>;
@@ -10,7 +12,12 @@ export async function ImageUpload(props: {
 
   const params = await props.params;
 
-  const attributes = await getRunAttributes({ runId: params?.runId });
+  const attributes = await getRunAttributes({ runId: params?.runId }).catch(
+    (error: unknown) => {
+      if (WorkflowRunNotFoundError.is(error)) redirect("/");
+      throw error;
+    },
+  );
 
   const imageUrl = attributes?.imageUrl;
 

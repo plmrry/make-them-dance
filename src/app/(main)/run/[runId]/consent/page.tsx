@@ -1,5 +1,1 @@
-import MainPage from "#/app/(main)/page";
-
-export default async function ConsentPage(props: PageProps<"/run/[runId]/consent">) {
-  return <MainPage {...props} consent />;
-}
+export { default } from "#/app/(main)/page";

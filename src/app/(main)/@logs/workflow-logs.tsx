@@ -3,15 +3,15 @@
 import { Dialog } from "@base-ui/react/dialog";
 import * as d3 from "d3";
 import React from "react";
-import type { WorkflowLog } from "./workflow";
-import { formatRelativeTime } from "./format-relative-time";
-import { useConsumeLogs } from "./use-consume-logs";
+import type { WorkflowLog } from "../workflow";
+import { formatRelativeTime } from "../format-relative-time";
+import { useConsumeLogs } from "../use-consume-logs";
 
 const second = 1_000;
 const minimumTimeWidth = 10;
 const emptyLogs: readonly WorkflowLog[] = [];
 
-export function WorkflowLogs(props: { runId?: string }) {
+export function WorkflowLogs(props: { fallback?: boolean; runId?: string }) {
   const [{ value: logs }, setState] = React.useState({
     done: false,
     value: emptyLogs,
@@ -58,9 +58,10 @@ export function WorkflowLogs(props: { runId?: string }) {
         aria-label="Open workflow logs"
         className="flex h-100 w-full min-w-0 cursor-pointer items-start overflow-clip border border-muted-foreground/50 p-3 text-start not-data-empty:font-mono not-data-empty:text-sm data-empty:items-center data-empty:justify-center data-empty:text-muted-foreground"
         data-empty={empty}
+        disabled={props.fallback}
       >
         <span className="min-w-0 overflow-hidden text-ellipsis whitespace-pre">
-          {content}
+          {props.fallback ? "Loading logs…" : content}
         </span>
       </Dialog.Trigger>
       <Dialog.Portal>
