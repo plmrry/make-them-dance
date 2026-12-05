@@ -53,15 +53,14 @@ const outputLabels: Record<OutputFormat, string> = {
 
 export async function makeThemDanceWorkflow(imageUrl: string) {
   "use workflow";
+  await logStep(
+    "Workflow",
+    "Started.",
+    getWorkflowMetadata().workflowStartedAt,
+  );
+  await writeOriginalImageStep(imageUrl);
   let result: DanceResult;
   try {
-    await logStep(
-      "Workflow",
-      "Started.",
-      getWorkflowMetadata().workflowStartedAt,
-    );
-    await writeOriginalImageStep(imageUrl);
-    await logStep("Step", "Downloading image.");
     const frameRecords = planDance().map((move, index) => ({
       id: index + 1,
       move,
