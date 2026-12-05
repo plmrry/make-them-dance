@@ -1,16 +1,22 @@
-import { head } from "@vercel/blob";
+import { head, list } from "@vercel/blob";
+import { io } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
+import { GallerySubmissionActions } from "./@admin/gallery-submission-actions";
 import { GalleryGifDialog } from "./gallery-gif-dialog";
 import { getPreviousRuns } from "./get-previous-runs";
 
 export function Gallery(props: {
   admin?: boolean;
+  heading?: string;
   legacyGalleryDateCutoff?: string;
+  publicGallery?: boolean;
+  runIds?: Promise<ReadonlySet<string>>;
+  submissionTiles?: boolean;
 }) {
   const headingId = React.useId();
-  const heading = props.admin ? "Admin Gallery" : "Gallery (v1)";
+  const heading = props.admin ? "Admin Gallery" : "Gallery (Legacy)";
   const Heading = props.admin ? "h3" : "h2";
 
   return (
@@ -19,33 +25,75 @@ export function Gallery(props: {
       className="grid w-full grid-cols-1 gap-8"
     >
       <Heading className="text-center text-xl font-semibold" id={headingId}>
-        {heading}
+        {props.heading ?? heading}
       </Heading>
       <React.Suspense name={heading}>
-        <GalleryGrid
-          admin={props.admin}
-          legacyGalleryDateCutoff={props.legacyGalleryDateCutoff}
-        />
+        {props.publicGallery ? (
+          <PublicGalleryGrid />
+        ) : (
+          <GalleryGrid
+            admin={props.admin}
+            legacyGalleryDateCutoff={props.legacyGalleryDateCutoff}
+            runIds={props.runIds}
+            submissionTiles={props.submissionTiles}
+          />
+        )}
       </React.Suspense>
     </section>
   );
 }
 export type Gallery = typeof Gallery;
 
+async function PublicGalleryGrid() {
+  await io();
+  const gifs: { pathname: string; url: string }[] = [];
+  let cursor: string | undefined;
+
+  try {
+    do {
+      const page = await list({ cursor, prefix: "public-gallery/" });
+      gifs.push(
+        ...page.blobs.filter((blob) =>
+          blob.pathname.toLowerCase().endsWith(".gif"),
+        ),
+      );
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+  } catch (error) {
+    console.error("Could not list public gallery GIFs", error);
+  }
+
+  if (!gifs.length) return null;
+
+  return (
+    <div className="grid w-full grid-cols-3 gap-2">
+      {gifs.map(({ pathname, url }) => (
+        <GalleryGifDialog gifUrl={url} key={pathname} />
+      ))}
+    </div>
+  );
+}
+
 async function GalleryGrid(props: {
   admin?: boolean;
   legacyGalleryDateCutoff?: string;
+  runIds?: Promise<ReadonlySet<string>>;
+  submissionTiles?: boolean;
 }) {
   const cutoff =
     props.legacyGalleryDateCutoff === undefined
       ? Infinity
       : Date.parse(props.legacyGalleryDateCutoff);
-  const { history } = await getPreviousRuns();
+  const [{ history }, runIds] = await Promise.all([
+    getPreviousRuns(),
+    props.runIds,
+  ]);
   const gifs = history?.flatMap(
     ({ createdAt, dataDeleted, gifUrl, runId, status }) => {
       if (
         status !== "completed" ||
         dataDeleted ||
+        (runIds !== undefined && !runIds.has(runId)) ||
         !(createdAt.getTime() < cutoff)
       )
         return [];
@@ -62,27 +110,40 @@ async function GalleryGrid(props: {
 
   return (
     <div className="grid w-full grid-cols-3 gap-2">
-      {tiles.map(({ gifUrl, runId }) =>
-        props.admin ? (
+      {tiles.map(({ gifUrl, runId }) => {
+        if (!props.admin)
+          return <GalleryGifDialog gifUrl={gifUrl} key={runId} runId={runId} />;
+
+        const image = (
+          <Image
+            alt={`Dance from run ${runId}`}
+            className="size-full object-cover"
+            height={720}
+            src={gifUrl}
+            unoptimized
+            width={720}
+          />
+        );
+
+        if (props.submissionTiles)
+          return (
+            <div className="group relative aspect-square" key={runId}>
+              {image}
+              <GallerySubmissionActions runId={runId} />
+            </div>
+          );
+
+        return (
           <Link
-            className="block aspect-square"
+            className="block aspect-square cursor-pointer"
             href={`/run/${encodeURIComponent(runId)}`}
             key={runId}
             prefetch={false}
           >
-            <Image
-              alt={`Dance from run ${runId}`}
-              className="size-full cursor-pointer object-cover"
-              height={720}
-              src={gifUrl}
-              unoptimized
-              width={720}
-            />
+            {image}
           </Link>
-        ) : (
-          <GalleryGifDialog gifUrl={gifUrl} key={runId} />
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }

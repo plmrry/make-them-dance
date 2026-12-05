@@ -5,14 +5,49 @@ import React from "react";
 import type { WorkflowLog } from "../workflow";
 import { useConsumeLogs } from "../use-consume-logs";
 import { useFormattedWorkflowLogs } from "../use-formatted-workflow-logs";
-import { deleteYourDataAction } from "./actions";
+import { deleteYourDataAction, submitToGalleryAction } from "./actions";
 
 const emptyLogs: readonly WorkflowLog[] = [];
+const operations = {
+  delete: {
+    action: deleteYourDataAction,
+    buttonLabel: "Delete",
+    emptyLabel: "No deletion logs yet.",
+    heading: "Delete Your Data",
+    namespace: "delete-data",
+    pendingLabel: "Deleting data…",
+    waitingLabel: "Waiting for deletion logs…",
+  },
+  submit: {
+    action: submitToGalleryAction,
+    buttonLabel: "Submit",
+    emptyLabel: "No submission logs yet.",
+    heading: "Submit to Gallery",
+    namespace: "submit-to-gallery",
+    pendingLabel: "Submitting…",
+    waitingLabel: "Waiting for submission logs…",
+  },
+};
 
 export function DeleteYourData(props: { runId?: string }) {
+  return <RunDataAction operation="delete" runId={props.runId} />;
+}
+export type DeleteYourData = typeof DeleteYourData;
+
+export function SubmitToGallery(props: { runId?: string }) {
+  return <RunDataAction operation="submit" runId={props.runId} />;
+}
+export type SubmitToGallery = typeof SubmitToGallery;
+
+function RunDataAction(props: {
+  operation: keyof typeof operations;
+  runId?: string;
+}) {
+  const operation = operations[props.operation];
+  const headingId = React.useId();
   const [submission, action, pending] = React.useActionState<
     Awaited<ReturnType<typeof deleteYourDataAction>>
-  >(deleteYourDataAction.bind(null, props.runId), {});
+  >(operation.action.bind(null, props.runId), {});
   const [confirmingRunId, setConfirmingRunId] = React.useState<string>();
   const confirming =
     confirmingRunId !== undefined && confirmingRunId === props.runId;
@@ -37,43 +72,39 @@ export function DeleteYourData(props: { runId?: string }) {
     runId?: string;
     value: readonly WorkflowLog[];
   }>({ done: false, value: emptyLogs });
-  const deletionRunId = submission.runId;
+  const operationRunId = submission.runId;
   const updateStream = React.useCallback(
     (next: { done: boolean; value: readonly WorkflowLog[] }) => {
-      setStream({ ...next, runId: deletionRunId });
+      setStream({ ...next, runId: operationRunId });
     },
-    [deletionRunId],
+    [operationRunId],
   );
   useConsumeLogs({
     initialValue: emptyLogs,
-    path: deletionRunId ? `/run/${deletionRunId}/delete-data` : undefined,
+    path: operationRunId
+      ? `/run/${operationRunId}/${operation.namespace}`
+      : undefined,
     setState: updateStream,
   });
-  const activeStream = stream.runId === deletionRunId ? stream : undefined;
-  const deleting = pending || Boolean(deletionRunId && !activeStream?.done);
+  const activeStream = stream.runId === operationRunId ? stream : undefined;
+  const working = pending || Boolean(operationRunId && !activeStream?.done);
   const logText = useFormattedWorkflowLogs({
     logs: activeStream?.value ?? emptyLogs,
-    runId: deletionRunId,
+    runId: operationRunId,
   });
 
   return (
-    <section
-      aria-labelledby="delete-your-data-heading"
-      className="grid w-full gap-3"
-    >
-      <h2
-        className="text-center text-3xl font-semibold"
-        id="delete-your-data-heading"
-      >
-        Delete Your Data
+    <section aria-labelledby={headingId} className="grid w-full gap-3">
+      <h2 className="text-center text-3xl font-semibold" id={headingId}>
+        {operation.heading}
       </h2>
       <Button
-        className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 not-inert:enabled:cursor-pointer disabled:opacity-30 inert:opacity-30 data-confirming:bg-red-700 data-confirming:text-white data-confirming:outline-red-700"
-        data-confirming={confirming || undefined}
-        disabled={deleting}
+        className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 not-inert:enabled:cursor-pointer disabled:opacity-30 inert:opacity-30 data-confirming:text-white data-[confirming=delete]:bg-red-700 data-[confirming=delete]:outline-red-700 data-[confirming=submit]:bg-green-700 data-[confirming=submit]:outline-green-700"
+        data-confirming={confirming ? props.operation : undefined}
+        disabled={working}
         inert={!props.runId}
         onClick={() => {
-          if (!props.runId || deleting) return;
+          if (!props.runId || working) return;
           if (!confirming) {
             setConfirmingRunId(props.runId);
             return;
@@ -85,14 +116,17 @@ export function DeleteYourData(props: { runId?: string }) {
         ref={buttonRef}
         type="button"
       >
-        {deleting ? "Deleting data…" : confirming ? "Are you sure?" : "Delete"}
+        {working
+          ? operation.pendingLabel
+          : confirming
+            ? "Are you sure?"
+            : operation.buttonLabel}
       </Button>
       <pre
         className="min-h-24 min-w-0 rounded-xl p-3 font-mono text-sm whitespace-pre-wrap outline outline-muted-foreground/50"
         inert
       >
-        {logText ||
-          (deleting ? "Waiting for deletion logs…" : "No deletion logs yet.")}
+        {logText || (working ? operation.waitingLabel : operation.emptyLabel)}
       </pre>
       <p className="text-center text-sm empty:hidden" role="status">
         {submission.message}
@@ -100,4 +134,3 @@ export function DeleteYourData(props: { runId?: string }) {
     </section>
   );
 }
-export type DeleteYourData = typeof DeleteYourData;

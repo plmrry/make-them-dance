@@ -2,7 +2,7 @@ import React from "react";
 import { Gallery } from "../gallery";
 import { DanceResultFrames } from "./dance-result-frames";
 import { DanceResultOutput } from "./dance-result-output";
-import { DeleteYourData } from "./delete-your-data";
+import { DeleteYourData, SubmitToGallery } from "./delete-your-data";
 
 export default function OutputPage(
   props: { fallback: true } | { params: Promise<{ runId?: string }> },
@@ -30,7 +30,8 @@ export default function OutputPage(
           </React.Suspense>
         </>
       )}
-      <Gallery legacyGalleryDateCutoff="2026-12-05" />
+      <Gallery heading="Gallery" publicGallery />
+      <Gallery legacyGalleryDateCutoff="2026-12-03" />
     </div>
   );
 }
@@ -53,6 +54,7 @@ async function OutputContent(
     <React.Fragment key={runId}>
       <DanceResultOutput runId={runId} />
       <DeleteYourData runId={runId} />
+      <SubmitToGallery runId={runId} />
     </React.Fragment>
   );
 }

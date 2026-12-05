@@ -1,13 +1,96 @@
 "use server";
 
 import { del, list } from "@vercel/blob";
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
-import { getRun } from "workflow/api";
-import { WorkflowRunNotFoundError } from "workflow/errors";
+import { getHookByToken, getRun, resumeHook } from "workflow/api";
+import { HookNotFoundError, WorkflowRunNotFoundError } from "workflow/errors";
+import { getWorld } from "workflow/runtime";
+import {
+  getSubmitToGalleryHookToken,
+  submitToGalleryWorkflow,
+} from "../@output/submit-to-gallery-workflow";
 import { debug } from "../debug";
 import { makeThemDanceWorkflow } from "../workflow";
 import { hasAdminSession } from "./admin-session";
+
+export async function approveGallerySubmissionAction(sourceRunId: string) {
+  return reviewGallerySubmission(sourceRunId, true);
+}
+export type approveGallerySubmissionAction =
+  typeof approveGallerySubmissionAction;
+
+export async function rejectGallerySubmissionAction(sourceRunId: string) {
+  return reviewGallerySubmission(sourceRunId, false);
+}
+export type rejectGallerySubmissionAction =
+  typeof rejectGallerySubmissionAction;
+
+async function reviewGallerySubmission(sourceRunId: string, approved: boolean) {
+  const decision = approved ? "approve" : "reject";
+  if (!(await hasAdminSession()))
+    return `Unlock Admin to ${decision} submissions.`;
+  if (
+    typeof sourceRunId !== "string" ||
+    !/^wrun_[a-zA-Z0-9_-]{1,123}$/.test(sourceRunId)
+  )
+    return "Invalid run ID.";
+
+  try {
+    const world = await getWorld();
+    const source = await world.runs.get(sourceRunId, { resolveData: "none" });
+    const { workflowId: danceWorkflowId } = makeThemDanceWorkflow as {
+      workflowId: string;
+    } & typeof makeThemDanceWorkflow;
+    if (
+      source.workflowName !== danceWorkflowId ||
+      source.status !== "completed"
+    )
+      return "Completed dance run not found.";
+    if (source.expiredAt && source.expiredAt.getTime() <= Date.now())
+      return "This run’s data is no longer available.";
+
+    const { imageId } = source.attributes;
+    if (!imageId) return "Image ID not found.";
+
+    const hook = await getHookByToken(getSubmitToGalleryHookToken(imageId));
+    const submission = await world.runs.get(hook.runId, {
+      resolveData: "none",
+    });
+    const { workflowId: submissionWorkflowId } = submitToGalleryWorkflow as {
+      workflowId: string;
+    } & typeof submitToGalleryWorkflow;
+    if (
+      submission.workflowName !== submissionWorkflowId ||
+      submission.attributes.sourceRunId !== sourceRunId ||
+      submission.attributes.imageId !== imageId ||
+      (submission.status !== "pending" && submission.status !== "running")
+    )
+      return "Pending gallery submission not found.";
+
+    const { data: events } = await world.events.listByCorrelationId({
+      correlationId: hook.hookId,
+      resolveData: "none",
+      runId: submission.runId,
+    });
+    if (!events.some((event) => event.eventType === "hook_received"))
+      await resumeHook(hook, { approved });
+
+    const result = await getRun(submission.runId).returnValue;
+    if (approved && (typeof result !== "string" || !result))
+      return "The submission finished without publishing a GIF.";
+    if (!approved && result !== true)
+      return "The submission finished without deleting the dance.";
+  } catch (error) {
+    if (HookNotFoundError.is(error) || WorkflowRunNotFoundError.is(error))
+      return "Pending gallery submission not found.";
+    debug(`Could not ${decision} gallery submission`, sourceRunId, error);
+    return `Could not ${decision} the submission. Please try again.`;
+  }
+
+  refresh();
+  return "";
+}
 
 export async function deleteRunDataAction(runId: string) {
   if (!(await hasAdminSession()))

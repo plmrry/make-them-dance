@@ -4,6 +4,7 @@ import { Gallery } from "../gallery";
 import { AdminLogin } from "./admin-login";
 import { AdminPastRunList } from "./admin-past-run-list";
 import { hasAdminSession, lockAdmin, unlockAdmin } from "./admin-session";
+import { getPendingGallerySubmissionRunIds } from "./get-pending-gallery-submission-run-ids";
 
 export async function Admin(props: { fallback?: boolean; runId?: string }) {
   if (props.fallback) {
@@ -25,6 +26,12 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
           Admin
         </h2>
       </section>
+      <Gallery
+        admin
+        heading="Gallery Submissions"
+        runIds={getPendingGallerySubmissionRunIds()}
+        submissionTiles
+      />
       <Gallery admin />
       <section
         aria-labelledby="past-runs-heading"
@@ -52,7 +59,7 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
           className="cursor-pointer rounded-xl px-4 py-2 outline outline-muted-foreground"
           type="submit"
         >
-          Lock Admin
+          Close Admin
         </Button>
       </form>
     </>
