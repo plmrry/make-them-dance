@@ -547,7 +547,7 @@ async function writeLog(
   const log: WorkflowLog = [timestamp.toISOString(), category, message];
   const serialized = JSON.stringify(log);
   debug(serialized);
-  await writer.write(serialized);
+  await writer.write(serialized + "\n");
 }
 
 async function writeWorkflowLog(

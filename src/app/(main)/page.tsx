@@ -5,6 +5,7 @@ import { DanceResults } from "./dance-results";
 import { ImageInput } from "./image-input";
 import { ImageUpload } from "./image-upload";
 import { WorkflowLogs } from "./workflow-logs";
+import { WorkflowLogsNew } from "./workflow-logs-new";
 
 export default async function Page(
   props: {
@@ -44,6 +45,7 @@ export default async function Page(
               <div className="grid w-full grid-cols-1 gap-4">
                 <h2 className="text-center text-3xl font-semibold">Logs</h2>
                 <WorkflowLogs runId={params.runId} />
+                <WorkflowLogsNew runId={params.runId} />
               </div>
               <DanceResults runId={params.runId} />
             </>
