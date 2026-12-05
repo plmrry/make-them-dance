@@ -3,15 +3,15 @@
 import React from "react";
 
 export function DeleteWorkflow({
-  showLocalDelete,
   deleteAction,
   deleteDataAction,
   disabledReason,
+  showLocalDelete,
 }: {
-  showLocalDelete: boolean;
   deleteAction?: () => Promise<string>;
   deleteDataAction?: () => Promise<string>;
   disabledReason?: string;
+  showLocalDelete: boolean;
 }) {
   const [dataMessage, setDataMessage] = React.useState("");
   const [deletingData, startDataTransition] = React.useTransition();
@@ -95,7 +95,6 @@ export function DeleteWorkflow({
       ) : null}
       <div className="grid gap-3">
         <button
-          type="button"
           aria-describedby="delete-data-description"
           className="w-full rounded-xl py-4 outline outline-muted-foreground enabled:cursor-pointer disabled:opacity-30"
           disabled={!deleteDataAction || pending || deletingData}
@@ -116,17 +115,17 @@ export function DeleteWorkflow({
               }
             });
           }}
+          type="button"
         >
           {deletingData ? "Deleting data…" : "Delete Data"}
         </button>
         <p
-          id="delete-data-description"
           className="text-center text-sm text-muted-foreground"
+          id="delete-data-description"
         >
-          Delete generated frames and exports for a finished run. The original
-          upload and run history stay intact.
+          Delete generated frames and exports for a finished run.
         </p>
-        <p role="status" className="text-center text-sm empty:hidden">
+        <p className="text-center text-sm empty:hidden" role="status">
           {dataMessage}
         </p>
       </div>

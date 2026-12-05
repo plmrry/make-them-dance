@@ -22,7 +22,7 @@ function createOutputSource(runId?: string) {
 
   return {
     getSnapshot: () => progress,
-    subscribe(onChange: () => void) {
+    subscribe: (onChange: () => void) => {
       if (!runId || progress.done) return () => {};
 
       const events = new EventSource(
@@ -80,3 +80,4 @@ export function useOutputProgress(runId?: string) {
     () => emptyProgress,
   );
 }
+export type useOutputProgress = typeof useOutputProgress;

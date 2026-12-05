@@ -14,7 +14,7 @@ function createFrameSource(runId?: string) {
 
   return {
     getSnapshot: () => progress,
-    subscribe(onChange: () => void) {
+    subscribe: (onChange: () => void) => {
       if (!runId || progress.done) return () => {};
 
       const events = new EventSource(
@@ -76,3 +76,4 @@ export function useFrameProgress(runId?: string) {
     pending: Boolean(runId) && !progress.done,
   };
 }
+export type useFrameProgress = typeof useFrameProgress;

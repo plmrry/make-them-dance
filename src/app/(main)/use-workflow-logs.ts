@@ -15,7 +15,7 @@ function createLogSource(runId?: string) {
 
   return {
     getSnapshot: () => text,
-    subscribe(onChange: () => void) {
+    subscribe: (onChange: () => void) => {
       if (!runId) return () => {};
 
       const refresh = () => {
@@ -69,3 +69,4 @@ export function useWorkflowLogs(runId?: string) {
     () => "",
   );
 }
+export type useWorkflowLogs = typeof useWorkflowLogs;

@@ -14,13 +14,12 @@ export async function deleteRunData(runId: string) {
 
   try {
     const run = getRun(runId);
-    const { workflowId } =
-      makeThemDanceWorkflow as typeof makeThemDanceWorkflow & {
-        workflowId: string;
-      };
+    const { workflowId } = makeThemDanceWorkflow as {
+      workflowId: string;
+    } & typeof makeThemDanceWorkflow;
     if ((await run.workflowName) !== workflowId)
       return "Workflow run not found.";
-    if (!["completed", "failed", "cancelled"].includes(await run.status))
+    if (!["cancelled", "completed", "failed"].includes(await run.status))
       return "Wait for the run to finish before deleting its data.";
 
     const urls: string[] = [];
@@ -31,7 +30,7 @@ export async function deleteRunData(runId: string) {
       const prefix = `${directory}/${runId}/`;
       let cursor: string | undefined;
       do {
-        const page = await list({ prefix, cursor });
+        const page = await list({ cursor, prefix });
         for (const blob of page.blobs) {
           if (
             blob.pathname.startsWith(prefix) &&

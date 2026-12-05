@@ -7,7 +7,7 @@ function createOriginalImageSource(runId?: string) {
 
   return {
     getSnapshot: () => url,
-    subscribe(onChange: () => void) {
+    subscribe: (onChange: () => void) => {
       if (!runId) return () => {};
 
       const events = new EventSource(
@@ -33,3 +33,4 @@ export function useOriginalImageUrl(runId?: string) {
     () => undefined,
   );
 }
+export type useOriginalImageUrl = typeof useOriginalImageUrl;
