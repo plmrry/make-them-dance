@@ -60,12 +60,17 @@ export async function makeThemDanceWorkflow(imageUrl: string) {
     getWorkflowMetadata().workflowStartedAt,
   );
   {
+    await logStep("Workflow", `Creating hook.`);
+
     using hook = createHook({
       token: `dance-image-${imageUrl}`,
     });
 
+    await logStep("Workflow", `Waiting for hook.`);
+
     for await (const message of hook) {
       console.log(`Hook message:`, message);
+      break;
     }
   }
   await writeOriginalImageStep(imageUrl);
