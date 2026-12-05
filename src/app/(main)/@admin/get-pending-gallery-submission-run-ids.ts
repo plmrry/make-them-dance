@@ -16,53 +16,55 @@ export async function getPendingGallerySubmissionRunIds() {
 
   try {
     const world = await getWorld();
-    let cursor: string | undefined;
+    for (const status of ["pending", "running"] as const) {
+      let cursor: string | undefined;
 
-    do {
-      const page = await world.runs.list({
-        pagination: { cursor, limit: 100 },
-        resolveData: "none",
-        status: ["pending", "running"],
-        workflowName: workflowId,
-      });
+      do {
+        const page = await world.runs.list({
+          pagination: { cursor, limit: 100 },
+          resolveData: "none",
+          status,
+          workflowName: workflowId,
+        });
 
-      const sourceRunIds = await Promise.all(
-        page.data.map(async (run) => {
-          const { imageId, sourceRunId } = run.attributes;
-          if (!imageId || !sourceRunId) return;
+        const sourceRunIds = await Promise.all(
+          page.data.map(async (run) => {
+            const { imageId, sourceRunId } = run.attributes;
+            if (!imageId || !sourceRunId) return;
 
-          const hook = await world.hooks
-            .getByToken(getSubmitToGalleryHookToken(imageId), {
+            const hook = await world.hooks
+              .getByToken(getSubmitToGalleryHookToken(imageId), {
+                resolveData: "none",
+              })
+              .catch((error: unknown) => {
+                if (!HookNotFoundError.is(error)) throw error;
+              });
+            if (hook?.runId !== run.runId) return;
+
+            const { data: events } = await world.events.listByCorrelationId({
+              correlationId: hook.hookId,
               resolveData: "none",
-            })
-            .catch((error: unknown) => {
-              if (!HookNotFoundError.is(error)) throw error;
+              runId: run.runId,
             });
-          if (hook?.runId !== run.runId) return;
-
-          const { data: events } = await world.events.listByCorrelationId({
-            correlationId: hook.hookId,
-            resolveData: "none",
-            runId: run.runId,
-          });
-          if (
-            events.some(
-              (event) =>
-                event.eventType === "hook_received" ||
-                event.eventType === "hook_disposed",
+            if (
+              events.some(
+                (event) =>
+                  event.eventType === "hook_received" ||
+                  event.eventType === "hook_disposed",
+              )
             )
-          )
-            return;
+              return;
 
-          return sourceRunId;
-        }),
-      );
+            return sourceRunId;
+          }),
+        );
 
-      for (const sourceRunId of sourceRunIds) {
-        if (sourceRunId) runIds.add(sourceRunId);
-      }
-      cursor = page.hasMore ? (page.cursor ?? undefined) : undefined;
-    } while (cursor);
+        for (const sourceRunId of sourceRunIds) {
+          if (sourceRunId) runIds.add(sourceRunId);
+        }
+        cursor = page.hasMore ? (page.cursor ?? undefined) : undefined;
+      } while (cursor);
+    }
   } catch (error) {
     console.error("Could not list pending gallery submissions", error);
   }
