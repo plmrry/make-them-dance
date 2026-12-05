@@ -4,6 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import Image from "next/image";
 import React from "react";
 import { DeleteYourData } from "./@output/delete-your-data";
+import { GalleryThumbnail } from "./gallery-thumbnail";
 
 export function GalleryGifDialog(props: { gifUrl: string; runId?: string }) {
   const [open, setOpen] = React.useState(false);
@@ -12,16 +13,7 @@ export function GalleryGifDialog(props: { gifUrl: string; runId?: string }) {
   const transitionName = props.runId
     ? `gallery-gif-${props.runId}-${dialogId}`
     : `gallery-gif-${dialogId}`;
-  const thumbnail = (
-    <Image
-      alt=""
-      className="size-full object-contain"
-      height={720}
-      src={props.gifUrl}
-      unoptimized
-      width={720}
-    />
-  );
+  const thumbnail = <GalleryThumbnail alt="" gifUrl={props.gifUrl} />;
 
   return (
     <Dialog.Root

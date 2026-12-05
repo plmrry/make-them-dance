@@ -1,10 +1,10 @@
 import { head, list } from "@vercel/blob";
 import { io } from "next/cache";
-import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 import { GallerySubmissionActions } from "./@admin/gallery-submission-actions";
 import { GalleryGifDialog } from "./gallery-gif-dialog";
+import { GalleryThumbnail } from "./gallery-thumbnail";
 import { getPreviousRuns } from "./get-previous-runs";
 
 export function Gallery(props: {
@@ -115,14 +115,7 @@ async function GalleryGrid(props: {
           return <GalleryGifDialog gifUrl={gifUrl} key={runId} runId={runId} />;
 
         const image = (
-          <Image
-            alt={`Dance from run ${runId}`}
-            className="size-full object-cover"
-            height={720}
-            src={gifUrl}
-            unoptimized
-            width={720}
-          />
+          <GalleryThumbnail alt={`Dance from run ${runId}`} gifUrl={gifUrl} />
         );
 
         if (props.submissionTiles)
