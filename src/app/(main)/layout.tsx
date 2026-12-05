@@ -9,12 +9,15 @@ export default function DanceLayout(props: LayoutProps<"/">) {
   return (
     <>
       <main className="@container mx-auto my-20 grid w-[min(90dvw,40rem)] items-center justify-center justify-items-center gap-y-10 justify-self-center">
-        <Link
-          className="text-center text-7xl underline decoration-white/0 transition-colors hover:decoration-white hover:decoration-dotted"
-          href="/"
-        >
-          Make Them Dance
-        </Link>
+        <header className="grid justify-items-center gap-2 text-center">
+          <Link
+            className="text-7xl underline decoration-white/0 transition-colors hover:decoration-white hover:decoration-dotted"
+            href="/"
+          >
+            Make Them Dance
+          </Link>
+          <p>Upload a photo of a person. Make them dance.</p>
+        </header>
         <React.Suspense name="Upload">{props.upload}</React.Suspense>
         <React.Suspense name="WorkflowLogs">{props.logs}</React.Suspense>
         <React.Suspense name="Output">{props.output}</React.Suspense>
