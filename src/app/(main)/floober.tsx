@@ -1,34 +1,20 @@
 "use client";
 
 import React from "react";
+import type { WorkflowLog } from "./workflow";
+import { useConsumeLogs } from "./use-consume-logs";
 
 export function Floober() {
-  const [logs, setLogs] = React.useState<any[]>([]);
-
-  const start = React.useCallback(async function start() {
-    const response = await fetch(
-      "/api/floober/wrun_01M93KN9PMSFVZDCPCDKRDMBKQ",
-    );
-
-    const body = response.body;
-
-    if (!body) return;
-
-    const piped = body.pipeThrough(
-      new TextDecoderStream("utf-8", {
-        fatal: true,
-      }),
-    );
-
-    for await (const chunk of piped) {
-      const lines = chunk.split("\n").filter(Boolean);
-      console.log("LINES", lines);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    void start().catch(() => {});
-  }, [start]);
+  const [initialValue] = React.useState<readonly WorkflowLog[]>(() => []);
+  const [{ value: logs }, setState] = React.useState({
+    done: false,
+    value: initialValue,
+  });
+  useConsumeLogs({
+    initialValue,
+    path: "/run/wrun_01M93KN9PMSFVZDCPCDKRDMBKQ/logs",
+    setState,
+  });
 
   return (
     <>
@@ -39,3 +25,4 @@ export function Floober() {
     </>
   );
 }
+export type Floober = typeof Floober;

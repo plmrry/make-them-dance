@@ -9,15 +9,16 @@ export async function GET(
   const { runId } = await params;
   const run = getRun(runId);
   const readable = run.getReadable<WorkflowFrame>({ namespace: "frames" });
-  const encoder = new TextEncoder();
-  const body = readable.pipeThrough(
-    new TransformStream<WorkflowFrame, Uint8Array>({
-      transform(frame, controller) {
-        controller.enqueue(encoder.encode(`${JSON.stringify(frame)}\n`));
-      },
-    }),
-    { signal: request.signal },
-  );
+  const body = readable
+    .pipeThrough(
+      new TransformStream<WorkflowFrame, string>({
+        transform(frame, controller) {
+          controller.enqueue(`${JSON.stringify(frame)}\n`);
+        },
+      }),
+      { signal: request.signal },
+    )
+    .pipeThrough(new TextEncoderStream());
 
   return new Response(body, {
     headers: {

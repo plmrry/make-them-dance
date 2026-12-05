@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useConsumeLogs } from "./use-consume-logs";
 
 export const outputFormats = [
   { extension: "gif", label: "GIF" },
@@ -12,72 +13,44 @@ type OutputFormat = (typeof outputFormats)[number]["extension"];
 type OutputFiles = Partial<
   Record<OutputFormat, { downloadUrl: string; url: string }>
 >;
-const emptyProgress: { done: boolean; files: OutputFiles } = {
-  done: false,
-  files: {},
-};
 
-function createOutputSource(runId?: string) {
-  let progress = emptyProgress;
+function getOutputFiles(urls: readonly string[]) {
+  const files: OutputFiles = {};
+  for (const url of urls) {
+    if (typeof url !== "string") continue;
 
-  return {
-    getSnapshot: () => progress,
-    subscribe: (onChange: () => void) => {
-      if (!runId || progress.done) return () => {};
+    const downloadUrl = URL.parse(url);
+    if (!downloadUrl) continue;
 
-      const events = new EventSource(
-        `/run/${runId}/output`,
-      );
-      events.addEventListener("message", (event: MessageEvent<string>) => {
-        const url: string = JSON.parse(event.data);
-        const downloadUrl = new URL(url);
-        const format = outputFormats.find(({ extension }) =>
-          downloadUrl.pathname.endsWith(`.${extension}`),
-        );
-        if (
-          progress.done ||
-          !format ||
-          progress.files[format.extension]?.url === url
-        )
-          return;
+    const format = outputFormats.find(({ extension }) =>
+      downloadUrl.pathname.endsWith(`.${extension}`),
+    );
+    if (!format) continue;
 
-        downloadUrl.searchParams.set("download", "1");
-        const files = {
-          ...progress.files,
-          [format.extension]: { downloadUrl: downloadUrl.toString(), url },
-        };
-        progress = {
-          done: outputFormats.every(({ extension }) => files[extension]),
-          files,
-        };
-        if (progress.done) events.close();
-        onChange();
-      });
+    downloadUrl.searchParams.set("download", "1");
+    files[format.extension] = { downloadUrl: downloadUrl.toString(), url };
+  }
+  return files;
+}
 
-      function finish() {
-        events.close();
-        if (!progress.done) {
-          progress = { ...progress, done: true };
-          onChange();
-        }
-      }
-
-      events.addEventListener("done", finish);
-      events.addEventListener("error", () => {
-        if (events.readyState === EventSource.CLOSED) finish();
-      });
-
-      return () => events.close();
-    },
-  };
+function allOutputsReceived(urls: readonly string[]) {
+  const files = getOutputFiles(urls);
+  return outputFormats.every(({ extension }) => files[extension]);
 }
 
 export function useOutputProgress(runId?: string) {
-  const source = React.useMemo(() => createOutputSource(runId), [runId]);
-  return React.useSyncExternalStore(
-    source.subscribe,
-    source.getSnapshot,
-    () => emptyProgress,
-  );
+  const [initialValue] = React.useState<readonly string[]>(() => []);
+  const [{ done, value: urls }, setState] = React.useState({
+    done: false,
+    value: initialValue,
+  });
+  useConsumeLogs({
+    initialValue,
+    isComplete: allOutputsReceived,
+    path: runId ? `/run/${runId}/output` : undefined,
+    setState,
+  });
+
+  return { done, files: getOutputFiles(urls) };
 }
 export type useOutputProgress = typeof useOutputProgress;
