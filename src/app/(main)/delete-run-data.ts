@@ -3,9 +3,12 @@
 import { del, list } from "@vercel/blob";
 import { getRun } from "workflow/api";
 import { WorkflowRunNotFoundError } from "workflow/errors";
+import { hasAdminSession } from "./admin-session";
 import { makeThemDanceWorkflow } from "./workflow";
 
 export async function deleteRunData(runId: string) {
+  if (!(await hasAdminSession()))
+    return "Unlock Admin to delete generated data.";
   if (typeof runId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(runId))
     return "Invalid run ID.";
 
@@ -47,3 +50,4 @@ export async function deleteRunData(runId: string) {
     return "Could not finish deleting this run’s data. Please try again.";
   }
 }
+export type deleteRunData = typeof deleteRunData;

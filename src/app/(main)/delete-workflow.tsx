@@ -123,8 +123,8 @@ export function DeleteWorkflow({
           id="delete-data-description"
           className="text-center text-sm text-muted-foreground"
         >
-          Anyone can delete a finished run’s generated frames and exports. The
-          original upload and run history stay intact.
+          Delete generated frames and exports for a finished run. The original
+          upload and run history stay intact.
         </p>
         <p role="status" className="text-center text-sm empty:hidden">
           {dataMessage}
@@ -133,3 +133,4 @@ export function DeleteWorkflow({
     </section>
   );
 }
+export type DeleteWorkflow = typeof DeleteWorkflow;

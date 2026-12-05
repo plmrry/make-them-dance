@@ -13,6 +13,7 @@ export default function Page(props: PageProps<"/" | "/run/[runId]">) {
     </React.Suspense>
   );
 }
+export type Page = typeof Page;
 
 export async function Main(props: { runId?: string }) {
   return (
@@ -24,7 +25,10 @@ export async function Main(props: { runId?: string }) {
         </div>
         <DanceResults runId={props.runId} />
       </ImageUploadResults>
-      <Admin runId={props.runId} />
+      <React.Suspense fallback={<Admin fallback />} name="Admin">
+        <Admin runId={props.runId} />
+      </React.Suspense>
     </>
   );
 }
+export type Main = typeof Main;

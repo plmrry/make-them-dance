@@ -1,8 +1,11 @@
+import { Button } from "@base-ui/react/button";
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import React from "react";
 import { getRun } from "workflow/api";
 import { WorkflowRunNotFoundError } from "workflow/errors";
+import { AdminLogin } from "./admin-login";
+import { hasAdminSession, lockAdmin, unlockAdmin } from "./admin-session";
 import { debug } from "./debug";
 import { deleteRunData } from "./delete-run-data";
 import { DeleteWorkflow } from "./delete-workflow";
@@ -20,6 +23,7 @@ function canDeleteLocalRuns() {
 
 async function deleteWorkflowAction(runId: string) {
   "use server";
+  if (!(await hasAdminSession())) return "Unlock Admin to delete this run.";
   if (!canDeleteLocalRuns())
     return "Workflow deletion is only available locally.";
 
@@ -55,11 +59,17 @@ async function deleteWorkflowAction(runId: string) {
   redirect("/", RedirectType.replace);
 }
 
-export async function Admin(props: { runId?: string }) {
+export async function Admin(props: { fallback?: boolean; runId?: string }) {
+  if (props.fallback) {
+    return <p className="text-muted-foreground">Loading admin…</p>;
+  }
+  if (!(await hasAdminSession()))
+    return <AdminLogin unlockAction={unlockAdmin} />;
+
   const showLocalDelete = canDeleteLocalRuns();
 
   return (
-    <React.Suspense name="Admin">
+    <>
       <DeleteWorkflow
         deleteAction={
           props.runId && showLocalDelete
@@ -97,7 +107,15 @@ export async function Admin(props: { runId?: string }) {
           <PastRunList currentRunId={props.runId} />
         </React.Suspense>
       </section>
-    </React.Suspense>
+      <form action={lockAdmin}>
+        <Button
+          className="cursor-pointer rounded-xl px-4 py-2 outline outline-muted-foreground"
+          type="submit"
+        >
+          Lock Admin
+        </Button>
+      </form>
+    </>
   );
 }
 export type Admin = typeof Admin;
