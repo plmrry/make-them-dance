@@ -1,7 +1,8 @@
 import Link from "next/dist/client/link";
 import React from "react";
 import { Consent } from "./consent";
-import { DanceResults } from "./dance-results";
+import { DanceResultFrames } from "./dance-result-frames";
+import { DanceResultOutput } from "./dance-result-output";
 import { ImageInput } from "./image-input";
 import { ImageUpload } from "./image-upload";
 import { WorkflowLogs } from "./workflow-logs";
@@ -50,7 +51,18 @@ export default async function Page(
       <div className="grid w-full justify-items-center gap-y-10 inert:opacity-50">
         <React.Suspense name="DanceResults">
           {paramsPromise.then((params: { runId?: string }) => (
-            <DanceResults key={params.runId} runId={params.runId} />
+            <React.Fragment key={params.runId}>
+              <DanceResultFrames runId={params.runId} />
+            </React.Fragment>
+          ))}
+        </React.Suspense>
+      </div>
+      <div className="grid w-full justify-items-center gap-y-10 inert:opacity-50">
+        <React.Suspense name="DanceResults">
+          {paramsPromise.then((params: { runId?: string }) => (
+            <React.Fragment key={params.runId}>
+              <DanceResultOutput runId={params.runId} />
+            </React.Fragment>
           ))}
         </React.Suspense>
       </div>
