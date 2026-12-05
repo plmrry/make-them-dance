@@ -12,7 +12,11 @@ export async function POST(request: NextRequest) {
       body,
       getSignedToken: async (pathname) => {
         const ownerHash = await getRunOwnerHash();
-        if (!ownerHash || typeof pathname !== "string" || !isImageUploadPath(pathname, ownerHash))
+        if (
+          !ownerHash ||
+          typeof pathname !== "string" ||
+          !isImageUploadPath(pathname, ownerHash)
+        )
           throw new Error("Invalid image upload.");
 
         return {

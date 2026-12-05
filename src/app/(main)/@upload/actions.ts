@@ -20,7 +20,11 @@ export type prepareImageUploadAction = typeof prepareImageUploadAction;
 
 export async function startWorkflowAction(pathname: string) {
   const ownerHash = await getRunOwnerHash();
-  if (!ownerHash || typeof pathname !== "string" || !isImageUploadPath(pathname, ownerHash))
+  if (
+    !ownerHash ||
+    typeof pathname !== "string" ||
+    !isImageUploadPath(pathname, ownerHash)
+  )
     throw new Error("Invalid image upload.");
 
   const { url: imageUrl } = await head(pathname);

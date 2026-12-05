@@ -33,7 +33,8 @@ export async function deleteYourDataAction(
       (!ownerHash ||
         ownerHash !== run.attributes?.ownerHash ||
         (typeof imageUrl === "string" &&
-          (!image || !isImageUploadPath(image.pathname.slice(1), ownerHash)))) &&
+          (!image ||
+            !isImageUploadPath(image.pathname.slice(1), ownerHash)))) &&
       !(await hasAdminSession())
     ) {
       return {
