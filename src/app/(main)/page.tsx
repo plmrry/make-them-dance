@@ -1,14 +1,16 @@
+import Link from "next/dist/client/link";
 import React from "react";
 import { Admin } from "./admin";
 import { Consent } from "./consent";
 import { DanceResults } from "./dance-results";
 import { ImageInput } from "./image-input";
 import { ImageUpload } from "./image-upload";
-import { StartOverButton } from "./start-over-button";
 import { WorkflowLogs } from "./workflow-logs";
 
 export default async function Page(
-  props: PageProps<"/" | "/image/[imageId]/run/[runId]">,
+  props: {
+    consent?: boolean;
+  } & PageProps<"/" | "/image/[imageId]/run/[runId]">,
 ) {
   const paramsPromise = props.params;
   return (
@@ -25,13 +27,17 @@ export default async function Page(
         </React.Suspense>
       </label>
       <React.Suspense name="StartOverButton">
-        <StartOverButton />
-      </React.Suspense>
-      <React.Suspense name="Consent">
-        {paramsPromise.then((params: { imageId?: string; runId?: string }) => (
-          <Consent imageId={params.imageId} runId={params.runId} />
+        {paramsPromise.then((params: { runId?: string }) => (
+          <Link
+            className="block w-full rounded-xl py-4 text-center outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30"
+            href="/"
+            inert={params?.runId ? undefined : true}
+          >
+            Start over
+          </Link>
         ))}
       </React.Suspense>
+      <Consent open={props.consent} params={paramsPromise} />
       <div className="grid w-full justify-items-center gap-y-10 inert:opacity-50">
         <React.Suspense name="Main">
           {paramsPromise.then((params: { runId?: string }) => (

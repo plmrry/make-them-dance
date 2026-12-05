@@ -1,0 +1,49 @@
+"use client";
+
+import Image from "next/image";
+import React from "react";
+import { startWorkflowAction, uploadImageAction } from "./actions";
+import BlankImage from "./blank-image.png";
+
+export function ImageUploadClient() {
+  const [selectedFile, setSelectedFile] = React.useState<File>();
+
+  const [isPending, startTransition] = React.useTransition();
+
+  const imageSrc = selectedFile
+    ? URL.createObjectURL(selectedFile)
+    : BlankImage;
+
+  return (
+    <>
+      <Image
+        alt="Image of person who we will make dance."
+        className="size-[90%] rounded-md object-cover [grid-area:upload]"
+        fill
+        loading="eager"
+        src={imageSrc}
+        unoptimized
+      />
+      <input
+        accept="image/*"
+        className="text-transparent [grid-area:upload]"
+        disabled={isPending}
+        name="image"
+        onChange={(event) => {
+          const currentTarget = event.currentTarget;
+          const file = currentTarget?.files?.[0];
+          if (!file) return;
+          startTransition(async () => {
+            setSelectedFile(file);
+            currentTarget.value = "";
+            const putBlobResult = await uploadImageAction(file);
+            await startWorkflowAction(putBlobResult);
+          });
+        }}
+        required
+        type="file"
+      />
+    </>
+  );
+}
+export type ImageUploadClient = typeof ImageUploadClient;

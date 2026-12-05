@@ -25,7 +25,7 @@ export async function startWorkflowAction(putBlobResult: PutBlobResult) {
     },
   });
   const runId = run.runId;
-  redirect(`/image/${imageId}/run/${runId}`);
+  redirect(`/image/${imageId}/run/${runId}/consent`);
 }
 export type startWorkflowAction = typeof startWorkflowAction;
 
@@ -36,29 +36,20 @@ export async function continueWorkflowAction({
   imageId?: string;
   runId?: string;
 }) {
-  if (!runId) return;
   if (!imageId) return;
 
   try {
     const hook = await getHookByToken(getContinueHookToken({ imageId }));
-    if (!hook) return;
     await resumeHook(hook, { continue: true });
   } catch {}
+  redirect(`/image/${imageId}/run/${runId}`);
 }
 
 export async function cancelWorkflowAction(runId?: string) {
   if (!runId) return;
 
-  const run = getRun(runId);
-
-  const status = await run.status;
-
-  const isPending = status === "pending";
-  const isRunning = status === "running";
-
-  if (!isPending && !isRunning) return;
-
   try {
+    const run = getRun(runId);
     await run.cancel({ cancelReason: "Image consent declined." });
   } catch {}
 
