@@ -119,8 +119,11 @@ async function GalleryGrid(props: {
         : [{ gifUrl: `dance-output/${runId}/dance.gif`, runId }];
     },
   );
+  for (const [runId, url] of storedGifs ?? []) {
+    gifs.push({ gifUrl: getDanceMediaUrl(url), runId });
+  }
   const tiles = props.admin ? gifs : await getBlobGifs(gifs);
-  if (!tiles.length && !storedGifs?.size) return null;
+  if (!tiles.length) return null;
 
   return (
     <div className="grid w-full grid-cols-3 gap-2">
@@ -151,10 +154,6 @@ async function GalleryGrid(props: {
           </Link>
         );
       })}
-      {storedGifs &&
-        Array.from(storedGifs, ([runId, url]) => (
-          <GalleryGifDialog gifUrl={getDanceMediaUrl(url)} key={runId} />
-        ))}
     </div>
   );
 }
