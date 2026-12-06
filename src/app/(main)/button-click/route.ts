@@ -38,7 +38,7 @@ export function POST(request: NextRequest) {
     return new Response(null, { status: 400 });
   }
 
-  metric("button.clicked", 1, { button });
+  metric(`${button}.clicked`, 1);
   return new Response(null, { status: 204 });
 }
 export type POST = typeof POST;
