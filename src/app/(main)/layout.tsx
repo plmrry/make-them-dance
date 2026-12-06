@@ -3,11 +3,13 @@ import path from "node:path";
 import { Markdown } from "@comark/react";
 import Link from "next/link";
 import React from "react";
+import { ButtonClickMetrics } from "./button-click-metrics";
 import { PolicyDialog } from "./policy-dialog";
 
 export default function DanceLayout(props: LayoutProps<"/">) {
   return (
     <>
+      <ButtonClickMetrics />
       <main className="@container mx-auto my-20 grid w-[min(90dvw,40rem)] items-center justify-center justify-items-center gap-y-10 justify-self-center">
         <header className="grid justify-items-center gap-2 text-center">
           <Link

@@ -14,6 +14,7 @@ const operations = {
     buttonLabel: "Delete",
     emptyLabel: "No deletion logs yet.",
     heading: "Delete Your Data",
+    metric: "delete_data",
     namespace: "delete-data",
     pendingLabel: "Deleting data…",
     waitingLabel: "Waiting for deletion logs…",
@@ -23,6 +24,7 @@ const operations = {
     buttonLabel: "Submit",
     emptyLabel: "No submission logs yet.",
     heading: "Submit to Gallery",
+    metric: "submit_to_gallery",
     namespace: "submit-to-gallery",
     pendingLabel: "Submitting…",
     waitingLabel: "Waiting for submission logs…",
@@ -100,6 +102,9 @@ function RunDataAction(props: {
       </h2>
       <Button
         className="w-full rounded-xl py-4 outline outline-muted-foreground transition-colors duration-500 not-inert:enabled:cursor-pointer disabled:opacity-30 inert:opacity-30 data-confirming:text-white data-[confirming=delete]:bg-red-700 data-[confirming=delete]:outline-red-700 data-[confirming=submit]:bg-green-700 data-[confirming=submit]:outline-green-700"
+        data-button-metric={
+          confirming ? `${operation.metric}_confirm` : operation.metric
+        }
         data-confirming={confirming ? props.operation : undefined}
         disabled={working}
         inert={!props.runId}

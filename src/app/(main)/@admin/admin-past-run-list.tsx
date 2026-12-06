@@ -28,6 +28,7 @@ export async function AdminPastRunList(props: { currentRunId?: string }) {
           <Link
             aria-current={isCurrent ? "page" : undefined}
             className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 underline decoration-dotted underline-offset-2 aria-current:font-bold"
+            data-button-metric="admin_open_past_run"
             href={`/run/${encodeURIComponent(runId)}`}
             key={runId}
             prefetch={false}

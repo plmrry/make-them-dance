@@ -5,13 +5,17 @@ import { Dialog } from "@base-ui/react/dialog";
 
 export function PolicyDialog(props: {
   children: React.ReactNode;
-  href: string;
+  href: "/privacy-policy.md" | "/terms-of-use.md";
   title: string;
 }) {
+  const policy =
+    props.href === "/privacy-policy.md" ? "privacy_policy" : "terms_of_use";
+
   return (
     <Dialog.Root>
       <Dialog.Trigger
         className="underline underline-offset-2 hover:text-foreground"
+        data-button-metric={`${policy}_open`}
         nativeButton={false}
         onClick={(event) => {
           if (
@@ -37,7 +41,10 @@ export function PolicyDialog(props: {
             <Dialog.Title className="text-xl font-semibold">
               {props.title}
             </Dialog.Title>
-            <Dialog.Close className="cursor-pointer rounded-md border border-muted-foreground/50 px-3 py-1 text-sm">
+            <Dialog.Close
+              className="cursor-pointer rounded-md border border-muted-foreground/50 px-3 py-1 text-sm"
+              data-button-metric={`${policy}_close`}
+            >
               Close
             </Dialog.Close>
           </header>

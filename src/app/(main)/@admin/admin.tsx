@@ -57,6 +57,7 @@ export async function Admin(props: { fallback?: boolean; runId?: string }) {
       <form action={lockAdmin}>
         <Button
           className="cursor-pointer rounded-xl px-4 py-2 outline outline-muted-foreground"
+          data-button-metric="admin_close"
           type="submit"
         >
           Close Admin

@@ -133,6 +133,7 @@ function OutputPreview(props: {
             <div className="grid gap-3" key={extension}>
               <a
                 className="rounded-xl px-2 py-3 text-center text-sm outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30"
+                data-button-metric={`output_open_${extension}`}
                 href={file?.url}
                 inert={!file}
                 onClick={() =>
@@ -144,6 +145,7 @@ function OutputPreview(props: {
               </a>
               <a
                 className="rounded-xl px-2 py-3 text-center text-sm outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30 motion-safe:data-pending:animate-pulse"
+                data-button-metric={`output_download_${extension}`}
                 data-pending={(props.pending && !file) || undefined}
                 download
                 href={file?.downloadUrl}

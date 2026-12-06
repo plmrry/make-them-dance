@@ -17,6 +17,7 @@ export function AdminLogin(props: { unlockAction: unlockAdmin }) {
     return (
       <Button
         className="cursor-pointer rounded-xl px-4 py-2 outline outline-muted-foreground"
+        data-button-metric="admin_open"
         onClick={() => setShowLogin(true)}
         type="button"
       >
@@ -53,6 +54,7 @@ export function AdminLogin(props: { unlockAction: unlockAdmin }) {
       </Field.Root>
       <Button
         className="rounded-xl py-2 outline outline-muted-foreground enabled:cursor-pointer disabled:opacity-30"
+        data-button-metric="admin_login"
         disabled={pending}
         type="submit"
       >

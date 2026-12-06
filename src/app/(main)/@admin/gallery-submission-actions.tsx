@@ -27,6 +27,7 @@ export function GallerySubmissionActions(props: { runId: string }) {
     >
       <Button
         className="rounded-md bg-foreground px-2 py-1 text-sm font-medium text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white enabled:cursor-pointer disabled:opacity-60"
+        data-button-metric="gallery_submission_approve"
         disabled={pending}
         type="submit"
       >
@@ -34,6 +35,7 @@ export function GallerySubmissionActions(props: { runId: string }) {
       </Button>
       <Button
         className="rounded-md bg-background px-2 py-1 text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white enabled:cursor-pointer disabled:opacity-60"
+        data-button-metric="gallery_submission_reject"
         disabled={pending}
         formAction={reject}
         type="submit"

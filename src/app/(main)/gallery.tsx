@@ -146,6 +146,7 @@ async function GalleryGrid(props: {
         return (
           <Link
             className="block aspect-square cursor-pointer"
+            data-button-metric="admin_open_gallery_run"
             href={`/run/${encodeURIComponent(runId)}`}
             key={runId}
             prefetch={false}

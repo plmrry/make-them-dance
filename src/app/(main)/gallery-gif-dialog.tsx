@@ -25,6 +25,7 @@ export function GalleryGifDialog(props: { gifUrl: string; runId?: string }) {
       <Dialog.Trigger
         aria-label="Open dance GIF"
         className="block aspect-square w-full cursor-pointer border border-muted-foreground/50"
+        data-button-metric="gallery_open"
       >
         {open ? (
           thumbnail
@@ -60,7 +61,12 @@ export function GalleryGifDialog(props: { gifUrl: string; runId?: string }) {
               </React.ViewTransition>
             </div>
             {props.runId && <DeleteYourData runId={props.runId} />}
-            <Dialog.Close className="sr-only">Close</Dialog.Close>
+            <Dialog.Close
+              className="sr-only"
+              data-button-metric="gallery_close"
+            >
+              Close
+            </Dialog.Close>
           </Dialog.Popup>
         )}
       </Dialog.Portal>

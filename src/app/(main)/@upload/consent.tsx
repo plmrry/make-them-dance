@@ -42,6 +42,7 @@ async function ConsentDialog(props: {
             <div className="grid grid-cols-2 gap-3">
               <AlertDialog.Close
                 className="min-h-11 cursor-pointer rounded-lg border border-muted-foreground px-3"
+                data-button-metric="consent_decline"
                 onClick={async () => {
                   "use server";
                   await cancelWorkflowAction(runId);
@@ -51,6 +52,7 @@ async function ConsentDialog(props: {
               </AlertDialog.Close>
               <AlertDialog.Close
                 className="min-h-11 cursor-pointer rounded-lg bg-primary px-3 font-semibold text-primary-foreground"
+                data-button-metric="consent_accept"
                 onClick={async () => {
                   "use server";
                   await continueWorkflowAction(runId);

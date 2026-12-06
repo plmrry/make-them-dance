@@ -51,6 +51,7 @@ function StartOverButton(props: { runId?: string }) {
   return (
     <Link
       className="block w-full rounded-xl py-4 text-center outline outline-muted-foreground not-inert:cursor-pointer inert:opacity-30"
+      data-button-metric="start_over"
       href="/"
       inert={props.runId ? undefined : true}
     >

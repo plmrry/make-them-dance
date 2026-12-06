@@ -27,6 +27,7 @@ export function WorkflowLogs(props: { fallback?: boolean; runId?: string }) {
       <Dialog.Trigger
         aria-label="Open workflow logs"
         className="flex h-100 w-full min-w-0 cursor-pointer items-start overflow-clip border border-muted-foreground/50 p-3 text-start not-data-empty:font-mono not-data-empty:text-sm data-empty:items-center data-empty:justify-center data-empty:text-muted-foreground"
+        data-button-metric="logs_open"
         data-empty={empty}
         disabled={props.fallback}
       >
@@ -50,7 +51,10 @@ export function WorkflowLogs(props: { fallback?: boolean; runId?: string }) {
             {content}
           </div>
           <footer className="flex shrink-0 justify-end border-bs border-muted-foreground/50 p-3">
-            <Dialog.Close className="cursor-pointer rounded-md border border-muted-foreground/50 px-4 py-2">
+            <Dialog.Close
+              className="cursor-pointer rounded-md border border-muted-foreground/50 px-4 py-2"
+              data-button-metric="logs_close"
+            >
               Close
             </Dialog.Close>
           </footer>
