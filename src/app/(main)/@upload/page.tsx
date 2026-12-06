@@ -36,7 +36,22 @@ export default function UploadPage(
         <>
           <React.Suspense name="StartOverButton">
             {props.params.then((params) => (
-              <StartOverButton runId={params.runId} />
+              <>
+                <StartOverButton runId={params.runId} />
+                {params.runId && !props.consent && (
+                  <p className="grid justify-items-center gap-3 text-center text-5xl font-bold text-amber-300 motion-safe:animate-pulse sm:text-6xl">
+                    <span className="-rotate-3 text-shadow-[0_0_0.2em_var(--color-amber-300),0_0_0.55em_var(--color-amber-400),0_0_1.1em_var(--color-amber-500)]">
+                      Scroll down
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="-rotate-90 text-7xl drop-shadow-[0_0_0.45em_var(--color-amber-500)]"
+                    >
+                      👈
+                    </span>
+                  </p>
+                )}
+              </>
             ))}
           </React.Suspense>
           <Consent open={props.consent} params={props.params} />
