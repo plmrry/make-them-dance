@@ -50,7 +50,7 @@ export function PolicyDialog(props: {
           </header>
           <div
             aria-label={props.title}
-            className="min-h-0 overflow-y-auto overscroll-contain p-5 text-start text-sm leading-relaxed [&_a]:underline [&_a]:underline-offset-2 [&_h2]:mbs-5 [&_h2]:mbe-1 [&_h2]:text-base [&_h2]:font-semibold [&_p+p]:mbs-3"
+            className="min-h-0 overflow-y-auto overscroll-contain p-5 text-start text-sm/relaxed [&_a]:underline [&_a]:underline-offset-2 [&_h2]:mbs-5 [&_h2]:mbe-1 [&_h2]:text-base [&_h2]:font-semibold [&_p+p]:mbs-3"
             role="region"
             tabIndex={0}
           >

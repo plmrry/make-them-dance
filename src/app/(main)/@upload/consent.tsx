@@ -36,7 +36,7 @@ async function ConsentDialog(props: {
             <AlertDialog.Title className="text-xl font-semibold">
               Share this image with Google Gemini?
             </AlertDialog.Title>
-            <AlertDialog.Description className="text-base leading-relaxed">
+            <AlertDialog.Description className="text-base/relaxed">
               {consentText}
             </AlertDialog.Description>
             <div className="grid grid-cols-2 gap-3">
