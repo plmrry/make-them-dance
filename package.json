@@ -20,7 +20,7 @@
     ".oxfmt": "oxfmt --write",
     ".oxlint": "oxlint --fix --fix-dangerously",
     "build": "next build",
-    "dev": "portless proxy start --https && portless make-them-dance --app-port 4326 vercel env run -- next dev",
+    "dev": "vercel env run -- portless run next dev",
     "format": "pnpm .oxfmt && pnpm .oxlint",
     "start": "portless proxy start --https && portless make-them-dance --app-port 4326 next start",
     "typecheck": "next typegen && tsc --noEmit --incremental false"
@@ -112,5 +112,8 @@
   "engines": {
     "node": "26.x"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.28.0",
+  "portless": {
+    "appPort": 4326
+  }
 }

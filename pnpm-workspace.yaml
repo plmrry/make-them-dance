@@ -7,6 +7,9 @@ permissions:
 skills:
   dirs:
     - .agent/skills
+    - .agents/skills
+    - .claude/skills
+    - .github/skills
 minimumReleaseAge: 0
 peerDependencyRules:
   allowedVersions:
@@ -16,3 +19,9 @@ peerDependencyRules:
     "@typescript-eslint/typescript-estree@8.74.0>typescript": "7.0.2"
     "@typescript-eslint/project-service@8.74.0>typescript": "7.0.2"
     "@typescript-eslint/tsconfig-utils@8.74.0>typescript": "7.0.2"
+
+dangerouslyAllowAllBuilds: true
+
+overrides:
+  "*>typescript:peer": "*"
+  "*>next:peer": "*"
