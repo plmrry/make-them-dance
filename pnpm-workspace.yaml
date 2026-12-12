@@ -25,3 +25,8 @@ dangerouslyAllowAllBuilds: true
 overrides:
   "*>typescript:peer": "*"
   "*>next:peer": "*"
+  "@vercel/*>next": "*"
+  "@typescript-eslint/*>typescript": "*"
+addMissingPeerTypes: true
+pmOnFail: ignore
+minimumReleaseAgeStrict: false

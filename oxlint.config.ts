@@ -61,7 +61,7 @@ export default defineConfig({
   },
   settings: {
     "better-tailwindcss": {
-      entryPoint: "src/app/globals.css",
+      entryPoint: "./src/app/globals.css",
       rootFontSize: 16,
     },
     tailwindcss: {
