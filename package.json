@@ -19,9 +19,10 @@
   "scripts": {
     ".oxfmt": "oxfmt --write",
     ".oxlint": "oxlint --fix --fix-dangerously",
+    ".sort-workspace-yaml": "pnpx yaml-sort --input pnpm-workspace.yaml",
     "build": "next build",
     "dev": "vercel env run -- portless run next dev",
-    "format": "pnpm .oxfmt && pnpm .oxlint",
+    "format": "pnpm .oxfmt && pnpm .oxlint && pnpm .sort-workspace-yaml",
     "start": "portless proxy start --https && portless make-them-dance --app-port 4326 next start",
     "typecheck": "next typegen && tsc --noEmit --incremental false"
   },
