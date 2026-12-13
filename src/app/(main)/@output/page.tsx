@@ -30,8 +30,7 @@ export default function OutputPage(
           </React.Suspense>
         </>
       )}
-      <Gallery heading="Gallery" publicGallery />
-      <Gallery legacyGalleryDateCutoff="2026-12-03" />
+      <Gallery />
     </div>
   );
 }

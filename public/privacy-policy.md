@@ -16,7 +16,7 @@ When you start an upload, the site sets a cookie in your browser that lets you v
 
 ## What other people can see
 
-Choosing **Submit to Gallery** sends your GIF for review. If the administrator approves it, the site publishes a copy in the public Gallery. Anyone can then view or save it. Older dances in **Gallery (Legacy)** were stored publicly and may still be accessible.
+Choosing **Submit to Gallery** sends your GIF for review. If the administrator approves it, the site publishes a copy in the public Gallery. Anyone can then view or save it. Dances previously shown in the legacy gallery are no longer listed there, but their original public links may still work.
 
 ## Deleting a dance
 
