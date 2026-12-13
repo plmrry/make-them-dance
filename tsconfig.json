@@ -29,7 +29,7 @@
     "tsBuildInfoFile": "node_modules/.tsbuildinfo",
     "useUnknownInCatchVariables": true
   },
-  "exclude": [".archive", "node_modules"],
+  "exclude": [".archive", "node_modules", "$archive-*"],
   "include": [
     "*.ts",
     "*.mts",

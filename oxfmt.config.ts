@@ -1,7 +1,7 @@
 import { defineConfig } from "oxfmt";
 
 export default defineConfig({
-  ignorePatterns: ["/.archive/**"],
+  ignorePatterns: ["/.archive/**", "/.agents/skills/modern-web-guidance/**"],
   overrides: [
     {
       excludeFiles: ["**/*.json", "**/*.jsonc"],
@@ -21,10 +21,8 @@ export default defineConfig({
   printWidth: 80,
   sortImports: {
     groups: [
-      "type-builtin",
-      "value-builtin",
-      "type-external",
-      "value-external",
+      "type-import",
+      ["value-builtin", "value-external"],
       ["type-internal", "type-subpath"],
       ["value-internal", "value-subpath"],
       ["type-parent", "type-sibling", "type-index"],

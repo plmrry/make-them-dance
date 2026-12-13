@@ -1,6 +1,6 @@
+import * as d3 from "d3";
 import fs from "node:fs/promises";
 import path from "node:path";
-import * as d3 from "d3";
 import { ts } from "ts-morph";
 
 type Branch = { children?: Branch[]; label: string };
