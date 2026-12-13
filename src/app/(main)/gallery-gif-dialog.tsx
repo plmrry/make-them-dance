@@ -3,16 +3,13 @@
 import { Dialog } from "@base-ui/react/dialog";
 import Image from "next/image";
 import React from "react";
-import { DeleteYourData } from "./@output/delete-your-data";
 import { GalleryThumbnail } from "./gallery-thumbnail";
 
-export function GalleryGifDialog(props: { gifUrl: string; runId?: string }) {
+export function GalleryGifDialog(props: { gifUrl: string }) {
   const [open, setOpen] = React.useState(false);
   const popupRef = React.useRef<HTMLDivElement>(null);
   const dialogId = React.useId().replace(/[^a-zA-Z0-9_-]/g, "_");
-  const transitionName = props.runId
-    ? `gallery-gif-${props.runId}-${dialogId}`
-    : `gallery-gif-${dialogId}`;
+  const transitionName = `gallery-gif-${dialogId}`;
   const thumbnail = <GalleryThumbnail alt="" gifUrl={props.gifUrl} />;
 
   return (
@@ -60,7 +57,6 @@ export function GalleryGifDialog(props: { gifUrl: string; runId?: string }) {
                 />
               </React.ViewTransition>
             </div>
-            {props.runId && <DeleteYourData runId={props.runId} />}
             <Dialog.Close
               className="sr-only"
               data-button-metric="gallery_close"

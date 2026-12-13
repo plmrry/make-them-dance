@@ -1,9 +1,9 @@
-import { head, list } from "@vercel/blob";
+import { list } from "@vercel/blob";
 import { io } from "next/cache";
 import Link from "next/link";
 import React from "react";
 import { GallerySubmissionActions } from "./@admin/gallery-submission-actions";
-import { getDanceMediaUrl, isPrivateBlobUrl } from "./dance-media-url";
+import { getDanceMediaUrl } from "./dance-media-url";
 import { GalleryGifDialog } from "./gallery-gif-dialog";
 import { GalleryThumbnail } from "./gallery-thumbnail";
 import { getPreviousRuns } from "./get-previous-runs";
@@ -12,13 +12,11 @@ import { getPrivateBlobOptions } from "./private-blob";
 export function Gallery(props: {
   admin?: boolean;
   heading?: string;
-  legacyGalleryDateCutoff?: string;
-  publicGallery?: boolean;
   runIds?: Promise<ReadonlySet<string>>;
   submissionTiles?: boolean;
 }) {
   const headingId = React.useId();
-  const heading = props.admin ? "Admin Gallery" : "Gallery (Legacy)";
+  const heading = props.admin ? "Admin Gallery" : "Gallery";
   const Heading = props.admin ? "h3" : "h2";
 
   return (
@@ -30,24 +28,16 @@ export function Gallery(props: {
         <Heading className="text-xl font-semibold" id={headingId}>
           {props.heading ?? heading}
         </Heading>
-        {!props.admin && (
-          <p className="text-sm">
-            {props.publicGallery
-              ? "Moderated submissions."
-              : "Can be deleted at any time by anyone."}
-          </p>
-        )}
+        {!props.admin && <p className="text-sm">Moderated submissions.</p>}
       </header>
       <React.Suspense name={heading}>
-        {props.publicGallery ? (
-          <PublicGalleryGrid />
-        ) : (
-          <GalleryGrid
-            admin={props.admin}
-            legacyGalleryDateCutoff={props.legacyGalleryDateCutoff}
+        {props.admin ? (
+          <AdminGalleryGrid
             runIds={props.runIds}
             submissionTiles={props.submissionTiles}
           />
+        ) : (
+          <PublicGalleryGrid />
         )}
       </React.Suspense>
     </section>
@@ -85,52 +75,37 @@ async function PublicGalleryGrid() {
   );
 }
 
-async function GalleryGrid(props: {
-  admin?: boolean;
-  legacyGalleryDateCutoff?: string;
+async function AdminGalleryGrid(props: {
   runIds?: Promise<ReadonlySet<string>>;
   submissionTiles?: boolean;
 }) {
-  const cutoff =
-    props.legacyGalleryDateCutoff === undefined
-      ? Infinity
-      : Date.parse(props.legacyGalleryDateCutoff);
   const [{ history }, runIds, storedGifs] = await Promise.all([
     getPreviousRuns(),
     props.runIds,
-    props.admin && !props.submissionTiles ? getAdminGalleryGifs() : undefined,
+    props.submissionTiles ? undefined : getAdminGalleryGifs(),
   ]);
   const gifs = (history ?? []).flatMap(
-    ({ createdAt, dataDeleted, gifUrl, runId, status }) => {
+    ({ dataDeleted, gifUrl, runId, status }) => {
       const storedUrl = storedGifs?.get(runId);
       storedGifs?.delete(runId);
       if (
         status !== "completed" ||
         dataDeleted ||
-        (runIds !== undefined && !runIds.has(runId)) ||
-        !(createdAt.getTime() < cutoff)
+        (runIds !== undefined && !runIds.has(runId))
       )
         return [];
-      if (!props.admin && isPrivateBlobUrl(gifUrl)) return [];
       const url = storedUrl ?? gifUrl;
-      if (url) return [{ gifUrl: getDanceMediaUrl(url), runId }];
-      return props.admin
-        ? []
-        : [{ gifUrl: `dance-output/${runId}/dance.gif`, runId }];
+      return url ? [{ gifUrl: getDanceMediaUrl(url), runId }] : [];
     },
   );
   for (const [runId, url] of storedGifs ?? []) {
     gifs.push({ gifUrl: getDanceMediaUrl(url), runId });
   }
-  const tiles = props.admin ? gifs : await getBlobGifs(gifs);
-  if (!tiles.length) return null;
+  if (!gifs.length) return null;
 
   return (
     <div className="grid w-full grid-cols-3 gap-2">
-      {tiles.map(({ gifUrl, runId }) => {
-        if (!props.admin)
-          return <GalleryGifDialog gifUrl={gifUrl} key={runId} runId={runId} />;
-
+      {gifs.map(({ gifUrl, runId }) => {
         const image = (
           <GalleryThumbnail alt={`Dance from run ${runId}`} gifUrl={gifUrl} />
         );
@@ -191,16 +166,4 @@ async function listOutputs(privateStore: boolean) {
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
   return gifs;
-}
-
-async function getBlobGifs(gifs: { gifUrl: string; runId: string }[]) {
-  const results = await Promise.allSettled(
-    gifs.map(async ({ gifUrl, runId }) => {
-      const blob = await head(gifUrl);
-      if (blob.contentType === "image/gif") return { gifUrl: blob.url, runId };
-    }),
-  );
-  return results.flatMap((result) =>
-    result.status === "fulfilled" && result.value ? [result.value] : [],
-  );
 }
