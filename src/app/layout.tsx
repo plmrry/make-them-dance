@@ -23,20 +23,18 @@ export const viewport: Viewport = {
   width: "device-width",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout(props: LayoutProps<"/">) {
   return (
     <html className="bg-background" lang="en">
       <body
         className={`${geistMono.variable} bg-background font-mono text-foreground antialiased`}
       >
-        {children}
+        {props.children}
+        {props.admin}
         <Analytics />
         <SpeedInsights />
       </body>
     </html>
   );
 }
+export type RootLayout = typeof RootLayout;
