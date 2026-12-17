@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { hasAdminSession } from "../../@admin/admin-session";
+import { hasAdminSession } from "#/app/@admin/admin/admin-session";
 import { isImageUploadPath } from "../../@upload/image-upload-path";
 import { getVisibleDanceRun } from "../../get-visible-dance-run";
 import { getPrivateBlobOptions } from "../../private-blob";

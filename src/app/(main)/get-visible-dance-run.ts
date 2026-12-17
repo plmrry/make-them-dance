@@ -1,6 +1,6 @@
 import { WorkflowRunNotFoundError } from "workflow/errors";
 import { getWorld } from "workflow/runtime";
-import { hasAdminSession } from "./@admin/admin-session";
+import { hasAdminSession } from "#/app/@admin/admin/admin-session";
 import { isPrivateBlobUrl } from "./dance-media-url";
 import { getRunOwnerHash } from "./run-owner";
 import { makeThemDanceWorkflow } from "./workflow";

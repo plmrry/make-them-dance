@@ -8,11 +8,11 @@ import { getWorld } from "workflow/runtime";
 import {
   getSubmitToGalleryHookToken,
   submitToGalleryWorkflow,
-} from "../@output/submit-to-gallery-workflow";
-import { isPrivateBlobUrl } from "../dance-media-url";
-import { debug } from "../debug";
-import { deleteGeneratedBlobs } from "../delete-generated-blobs";
-import { makeThemDanceWorkflow } from "../workflow";
+} from "../../(main)/@output/submit-to-gallery-workflow";
+import { isPrivateBlobUrl } from "../../(main)/dance-media-url";
+import { debug } from "../../(main)/debug";
+import { deleteGeneratedBlobs } from "../../(main)/delete-generated-blobs";
+import { makeThemDanceWorkflow } from "../../(main)/workflow";
 import { hasAdminSession } from "./admin-session";
 
 export async function approveGallerySubmissionAction(sourceRunId: string) {
@@ -153,6 +153,6 @@ export async function deleteWorkflowAction(runId: string) {
   }
 
   revalidatePath("/");
-  redirect("/", RedirectType.replace);
+  redirect("/admin?tab=runs", RedirectType.replace);
 }
 export type deleteWorkflowAction = typeof deleteWorkflowAction;

@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@base-ui/react/button";
 import React from "react";
+import { Button } from "@base-ui/react/button";
 import {
   approveGallerySubmissionAction,
   rejectGallerySubmissionAction,

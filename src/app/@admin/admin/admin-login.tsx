@@ -1,32 +1,19 @@
 "use client";
 
+import React from "react";
 import { Button } from "@base-ui/react/button";
 import { Field } from "@base-ui/react/field";
 import { Form } from "@base-ui/react/form";
-import React from "react";
 import type { unlockAdmin } from "./admin-session";
 
 export function AdminLogin(props: { unlockAction: unlockAdmin }) {
-  const [showLogin, setShowLogin] = React.useState(false);
   const [message, action, pending] = React.useActionState(
     props.unlockAction,
     "",
   );
 
-  if (!showLogin)
-    return (
-      <Button
-        className="cursor-pointer rounded-xl px-4 py-2 outline outline-muted-foreground"
-        data-button-metric="admin_open"
-        onClick={() => setShowLogin(true)}
-        type="button"
-      >
-        Admin
-      </Button>
-    );
-
   return (
-    <Form action={action} className="grid w-full max-w-sm gap-4">
+    <Form action={action} className="mx-auto grid w-full max-w-sm gap-4">
       <Field.Root className="sr-only" name="username">
         <Field.Label className="sr-only">Admin Username</Field.Label>
         <Field.Control className="sr-only" type="text" />

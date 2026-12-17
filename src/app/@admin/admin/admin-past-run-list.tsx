@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { getDanceMediaUrl } from "../dance-media-url";
-import { formatRelativeTime } from "../format-relative-time";
-import { getPreviousRuns } from "../get-previous-runs";
+import { getDanceMediaUrl } from "../../(main)/dance-media-url";
+import { formatRelativeTime } from "../../(main)/format-relative-time";
+import { getPreviousRuns } from "../../(main)/get-previous-runs";
 import { AdminPastRunPreview } from "./admin-past-run-preview";
 
 export async function AdminPastRunList(props: { currentRunId?: string }) {

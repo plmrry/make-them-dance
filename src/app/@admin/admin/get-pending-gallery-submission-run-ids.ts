@@ -4,7 +4,7 @@ import { getWorld } from "workflow/runtime";
 import {
   getSubmitToGalleryHookToken,
   submitToGalleryWorkflow,
-} from "../@output/submit-to-gallery-workflow";
+} from "../../(main)/@output/submit-to-gallery-workflow";
 
 const { workflowId } = submitToGalleryWorkflow as {
   workflowId: string;

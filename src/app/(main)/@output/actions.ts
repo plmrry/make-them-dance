@@ -3,7 +3,7 @@
 import { start } from "workflow/api";
 import { HookConflictError, WorkflowRunNotFoundError } from "workflow/errors";
 import { getWorld } from "workflow/runtime";
-import { hasAdminSession } from "../@admin/admin-session";
+import { hasAdminSession } from "#/app/@admin/admin/admin-session";
 import { isImageUploadPath } from "../@upload/image-upload-path";
 import debug from "../debug";
 import { getRunGifUrl } from "../get-run-gif-url";

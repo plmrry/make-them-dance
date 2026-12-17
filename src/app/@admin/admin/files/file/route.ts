@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { get } from "@vercel/blob";
 import stream from "node:stream";
-import { hasAdminSession } from "../../../../(main)/@admin/admin-session";
+import { hasAdminSession } from "#/app/@admin/admin/admin-session";
 import { getPrivateBlobOptions } from "../../../../(main)/private-blob";
 import { sandboxEntry, validPath } from "../storage";
 

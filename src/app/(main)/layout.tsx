@@ -24,7 +24,6 @@ export default function DanceLayout(props: LayoutProps<"/">) {
         <React.Suspense name="WorkflowLogs">{props.logs}</React.Suspense>
         <React.Suspense name="Output">{props.output}</React.Suspense>
         {props.children}
-        <React.Suspense name="Admin">{props.admin}</React.Suspense>
       </main>
       <footer className="px-4 pbe-10 text-center text-sm text-muted-foreground">
         A stupid project by{" "}
