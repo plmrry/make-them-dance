@@ -562,8 +562,12 @@ async function renderOutputStep(
             );
           }
 
-          await writeWorkflowLog("Sandbox", `${logPrefix} Uploading.`);
           const data = await sandbox.fs.readFile(outputPath);
+          await sandbox.fs.writeFile(
+            `${getRunImageDirectory(workflowRunId)}/${filename}`,
+            data,
+          );
+          await writeWorkflowLog("Sandbox", `${logPrefix} Uploading.`);
           url = await saveArtifact(pathname, data, config.contentType);
         } finally {
           await sandbox.fs.rm(outputPath, { force: true }).catch(() => {});

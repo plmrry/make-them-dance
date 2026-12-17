@@ -63,6 +63,11 @@ export async function GET(request: NextRequest) {
       "Content-Disposition",
       `attachment; filename*=UTF-8''${encodeURIComponent(name).replaceAll("'", "%27")}`,
     );
+  else if (type === "video/mp4" || type === "video/webm")
+    headers.set(
+      "Content-Security-Policy",
+      "sandbox allow-same-origin; default-src 'none'; media-src 'self'",
+    );
   return new Response(body, { headers });
 }
 export type GET = typeof GET;
