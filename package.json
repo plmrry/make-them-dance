@@ -87,12 +87,13 @@
     "postcss-load-config": "latest",
     "tailwindcss": "latest",
     "ts-morph": "latest",
-    "turbo": "2.11.14",
+    "turbo": "2.11.17",
     "typescript": "latest"
   },
   "devEngines": {
     "cpu": {
-      "name": "arm64"
+      "name": "arm64",
+      "onFail": "ignore"
     },
     "os": {
       "name": "darwin",
@@ -102,12 +103,12 @@
     "packageManager": {
       "name": "pnpm",
       "version": "12.x",
-      "onFail": "warn"
+      "onFail": "ignore"
     },
     "runtime": {
       "name": "node",
       "version": "26.x",
-      "onFail": "warn"
+      "onFail": "ignore"
     }
   },
   "engines": {
